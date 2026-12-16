@@ -300,9 +300,17 @@ AboutDialog::AboutDialog()
         #endif
         version_font.SetPointSize(FromDIP(16));
         version->SetFont(version_font);
+#if WASCHBAER_OFFLINE
+        // The raccoon fills the header, so the version goes under it instead of on top of it.
+        version->SetFont(Label::Body_14);
+        version->SetForegroundColour(wxColour("#262E30"));
+        version->SetBackgroundColour(*wxWHITE);
+        main_sizer->Insert(1, version, 0, wxTOP | wxALIGN_CENTER_HORIZONTAL, FromDIP(12));
+#else
         version->SetForegroundColour(wxColour("#FFFFFD"));
         version->SetBackgroundColour(wxColour("#00AF42"));
         vesizer->Add(version, 0, wxALL | wxALIGN_CENTER_HORIZONTAL, FromDIP(5));
+#endif
 #if BBL_INTERNAL_TESTING
         wxString plugin_version = wxString::Format("Plugin Version: %s", wxGetApp().getAgent() ? wxGetApp().getAgent()->get_version() : "");
         wxStaticText *plugin_version_text = new wxStaticText(this, wxID_ANY, plugin_version, wxDefaultPosition, wxDefaultSize);
@@ -324,11 +332,20 @@ AboutDialog::AboutDialog()
     text_sizer_horiz->Add( 0, 0, 0, wxLEFT, FromDIP(20));
 
     std::vector<wxString> text_list;
+#if WASCHBAER_OFFLINE
+    // Plain strings on purpose: _L() would rebrand "Bambu Studio" in the credits.
+    text_list.push_back(wxString::FromUTF8("Waschbär Slicer is a community fork of Bambu Studio by Bambu Lab. It is not affiliated with or endorsed by Bambu Lab."));
+    text_list.push_back("Bambu Studio is based on PrusaSlicer by Prusa Research and SuperSlicer by Merill (supermerill).");
+    text_list.push_back("PrusaSlicer is originally based on Slic3r by Alessandro Ranellucci and the RepRap community.");
+    text_list.push_back("Bambu Studio also referenced some ideas from Cura by Ultimaker.");
+    text_list.push_back("Many parts come from community contributions and are attributed in the corresponding code comments.");
+#else
     text_list.push_back(_L("Bambu Studio is based on PrusaSlicer by PrusaResearch and SuperSlicer by Merill(supermerill)."));
     text_list.push_back(_L("PrusaSlicer is originally based on Slic3r by Alessandro Ranellucci."));
     text_list.push_back(_L("Slic3r was created by Alessandro Ranellucci with the help of many other contributors."));
     text_list.push_back(_L("Bambu Studio also referenced some ideas from Cura by Ultimaker."));
     text_list.push_back(_L("There many parts of the software that come from community contributions, so we're unable to list them one-by-one, and instead, they'll be attributed in the corresponding code comments."));
+#endif
 
     text_sizer->Add( 0, 0, 0, wxTOP, FromDIP(33));
     {
@@ -360,6 +377,14 @@ AboutDialog::AboutDialog()
         return link;
     };
 
+#if WASCHBAER_OFFLINE
+    const std::string  privacy_url = "https://github.com/mbirnbach/WaschbaerSlicer";
+    const std::string  terms_url   = "https://www.gnu.org/licenses/agpl-3.0.html";
+    wxBoxSizer *policy_sizer = new wxBoxSizer(wxHORIZONTAL);
+    policy_sizer->Add(make_link(_L("Source code"), privacy_url), 0, wxALIGN_CENTER_VERTICAL, 0);
+    policy_sizer->AddSpacer(FromDIP(32));
+    policy_sizer->Add(make_link("License: GNU AGPL v3", terms_url), 0, wxALIGN_CENTER_VERTICAL, 0);
+#else
     const bool         is_china    = wxGetApp().app_config->get("region") == "China";
     const std::string  privacy_url = is_china ? "https://bambulab.cn/zh-cn/policies/privacy" : "https://bambulab.com/en/policies/privacy";
     const std::string  terms_url   = is_china ? "https://bambulab.cn/zh-cn/policies/terms" : "https://bambulab.com/en/policies/terms";
@@ -368,16 +393,24 @@ AboutDialog::AboutDialog()
     policy_sizer->Add(make_link(_L("Privacy Policy"), privacy_url), 0, wxALIGN_CENTER_VERTICAL, 0);
     policy_sizer->AddSpacer(FromDIP(32));
     policy_sizer->Add(make_link(_L("Terms of Use"), terms_url), 0, wxALIGN_CENTER_VERTICAL, 0);
+#endif
     ver_sizer->Add(policy_sizer, 0, wxALIGN_CENTER_HORIZONTAL, 0);
     ver_sizer->AddSpacer(FromDIP(25));
 
+#if WASCHBAER_OFFLINE
+    // Upstream copyright notice is kept, as the AGPL requires.
+    Label *copyright_text = new Label(this, Label::Body_14, "Bambu Studio: Copyright (C) 2021-2025 Lunkuo. Modifications: Waschbaer Slicer contributors.");
+#else
     Label *copyright_text = new Label(this, Label::Body_14, "Copyright(C) 2021-2025 Lunkuo All Rights Reserved");
+#endif
     copyright_text->SetForegroundColour(wxColour("#262E30"));
     copyright_text->SetBackgroundColour(*wxWHITE);
     ver_sizer->Add(copyright_text, 0, wxALIGN_CENTER_HORIZONTAL, 0);
     ver_sizer->AddSpacer(FromDIP(4));
 
+#if !WASCHBAER_OFFLINE
     ver_sizer->Add(make_link("www.bambulab.com", "https://www.bambulab.com"), 0, wxALIGN_CENTER_HORIZONTAL, 0);
+#endif
     ver_sizer->AddSpacer(FromDIP(14));
 
     //Add "Portions copyright" button

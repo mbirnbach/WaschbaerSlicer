@@ -3089,3 +3089,14 @@ function GetCurrentTextByKey( key )
 	
 	return strText;
 }
+
+// Waschbaer Slicer: show our name instead of "Bambu Studio" without touching
+// the upstream strings above (keeps merges with upstream simple).
+(function () {
+	for (let lang in LangText) {
+		let t = LangText[lang];
+		for (let k in t)
+			if (typeof t[k] === 'string')
+				t[k] = t[k].replace(/Bambu ?Studio/g, 'Waschbär Slicer');
+	}
+})();

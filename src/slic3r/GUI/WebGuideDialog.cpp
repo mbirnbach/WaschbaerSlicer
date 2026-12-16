@@ -617,6 +617,11 @@ void GuideFrame::OnScriptMessage(wxWebViewEvent &evt)
             }
         }
         else if (strCmd == "user_guide_finish") {
+#if WASCHBAER_OFFLINE
+            // The wizard skips the data-sharing page, which normally marks it finished.
+            m_GuideFinish = true;
+            m_PrivacyUse  = "false";
+#endif
             if (wxGetApp().app_config) {
                 std::string last = wxGetApp().app_config->get(std::string(m_SectionName.mb_str()), "privacyuse");
                 if (m_PrivacyUse != last)
@@ -1466,10 +1471,20 @@ int GuideFrame::SaveProfileData()
 
         //----region
         m_Region = wxGetApp().app_config->get("region");
+#if WASCHBAER_OFFLINE
+        // No region page in this build; the region only picks Bambu's cloud servers.
+        if (m_Region.empty())
+            m_Region = "Europe";
+#endif
         m_ProfileJson["region"] = m_Region;
 
         m_ProfileJson["network_plugin_install"] = wxGetApp().app_config->get("app","installed_networking");
         m_ProfileJson["network_plugin_compability"] = wxGetApp().is_compatibility_version() ? "1" : "0";
+#if WASCHBAER_OFFLINE
+        // The LAN agent is built in, so never route to the plugin download pages.
+        m_ProfileJson["network_plugin_install"]     = "1";
+        m_ProfileJson["network_plugin_compability"] = "1";
+#endif
         network_plugin_ready = wxGetApp().is_compatibility_version();
     }
     catch (std::exception &e) {

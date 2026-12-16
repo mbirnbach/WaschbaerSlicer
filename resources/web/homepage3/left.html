@@ -21,6 +21,13 @@
 <script type="text/javascript" src="../data/text.js"></script>		
 	
 <script type="text/javascript" src="js/left.js"></script>
+<!-- Waschbaer Slicer: no Bambu account, shop or cloud pages in this build.
+     !important wins over the inline display that left.js sets with .show(). -->
+<style>
+	#LoginArea,
+	div[menu='online'], div[menu='makerlab'], div[menu='makersupply'],
+	div[menu='printhistory'], div[menu='manual'] { display: none !important; }
+</style>
 </head>
 <body class="ZScrol" onLoad="OnInit()">
 <div id="LeftBoard">

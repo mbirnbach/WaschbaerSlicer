@@ -23,6 +23,8 @@ wsvg('mark_sq.svg',(0,0,side,side),f'<g transform="translate({(side-mw)/2-x0:.1f
 icon=lambda n: render('out/BambuStudio.svg',n,n)
 for n,f in [(154,'BambuStudio.png'),(32,'BambuStudio_32px.png'),(128,'BambuStudio_128px.png'),(192,'BambuStudio_192px.png')]:
     icon(n).save('out/'+f)
+# The setup wizard (resources/web/guide/1) shows the same 154 px icon:
+#   cp resources/images/BambuStudio.png resources/web/image/logo.png
 render('mac_icon.svg',128,128).save('out/BambuStudio-mac_128px.png')
 t=render('mark_sq.svg',192,192); t.save('out/BambuStudio_192px_transparent.png')
 g=ImageOps.grayscale(t.convert('RGB')).convert('RGBA'); g.putalpha(t.getchannel('A')); g.save('out/BambuStudio_192px_grayscale.png')
