@@ -1346,7 +1346,7 @@ void MainFrame::update_title()
         m_topbar->SetTitle(title);
     // Also reflect the "*" in the window/taskbar title, which set_project_name builds
     // as "<name> - BambuStudio".
-    SetTitle(title + " - BambuStudio");
+    SetTitle(title + " - " SLIC3R_APP_NAME);
 #else
     SetTitle(title);
 #ifdef __APPLE__
