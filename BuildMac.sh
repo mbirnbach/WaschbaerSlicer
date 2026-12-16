@@ -190,6 +190,11 @@ function build_slicer() {
             cp -R "$resources_path" ./WaschbaerSlicer.app/Contents/Resources
             # delete .DS_Store file
             find ./WaschbaerSlicer.app/ -name '.DS_Store' -delete
+            # Ad-hoc sign the whole bundle so the signature carries our bundle id
+            # and Info.plist. Without it macOS keeps the Local Network permission
+            # under the bundle id but enforces it against the bare binary, and
+            # silently drops every connection to the printer (NECP).
+            codesign --force --deep --sign - ./WaschbaerSlicer.app
         )
 
     fi
@@ -218,6 +223,8 @@ function build_universal() {
         "$PROJECT_DIR/build/arm64/BambuStudio/WaschbaerSlicer.app/$BINARY_PATH" \
         -output "$UNIVERSAL_APP/$BINARY_PATH"
 
+    # lipo invalidates the signature; re-sign (see the note in the package step)
+    codesign --force --deep --sign - "$UNIVERSAL_APP"
     echo "Universal binary created at $UNIVERSAL_APP"
 
     # Create universal dSYM by merging the per-arch DWARF (Release only)
