@@ -1719,18 +1719,26 @@ InputIpAddressDialog::InputIpAddressDialog(wxWindow *parent)
     comfirm_after_enter_text  = _L("2. If the IP and Access Code below are different from the actual values on your printer, please correct them.");
     comfirm_last_enter_text   = _L("3. Please obtain the device SN from the printer side; it is usually found in the device information on the printer screen.");
 
+#if WASCHBAER_OFFLINE
+    Label *wiki = new Label(this, ::Label::Body_13, _L("LAN mode help"), LB_AUTO_WRAP);
+#else
     Label *wiki = new Label(this, ::Label::Body_13, _L("View wiki"), LB_AUTO_WRAP);
+#endif
     wiki->SetForegroundColour(wxColour(0, 174, 66));
     wiki->Bind(wxEVT_ENTER_WINDOW, [this](auto &e) {SetCursor(wxCURSOR_HAND);});
     wiki->Bind(wxEVT_LEAVE_WINDOW, [this](auto &e) {SetCursor(wxCURSOR_ARROW);});
     wiki->Bind(wxEVT_LEFT_DOWN, [this](auto &e) {
         wxString url;
+#if WASCHBAER_OFFLINE
+        url = "https://github.com/mbirnbach/WaschbaerSlicer/blob/master/doc/waschbaer/LAN_MODE.md";
+#else
         if (wxGetApp().app_config->get("region") =="China") {
             url = "https://wiki.bambulab.com/zh/software/bambu-studio/failed-to-send-print-files";
         }
         else {
             url = "https://wiki.bambulab.com/en/software/bambu-studio/failed-to-send-print-files";
         }
+#endif
         wxLaunchDefaultBrowser(url);
     });
 
