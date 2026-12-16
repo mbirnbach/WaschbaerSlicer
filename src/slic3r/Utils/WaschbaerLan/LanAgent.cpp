@@ -206,6 +206,20 @@ public:
                 BOOST_LOG_TRIVIAL(warning) << "Waschbaer LAN: TCP connect to port " << MQTT_PORT << " failed: " << ec.value() << " " << ec.message();
 #ifdef __APPLE__
                 // macOS "Local Network" privacy blocks show up as EHOSTUNREACH with nothing sent.
+                // On the first start after an update macOS refreshes its record of the app and
+                // drops the first connection, then allows the next one: retry a few times.
+                if (ec == asio::error::host_unreachable && m_unreachable_retries < 3) {
+                    ++m_unreachable_retries;
+                    boost::system::error_code ignored;
+                    m_stream.lowest_layer().close(ignored);
+                    m_ping_timer.expires_after(std::chrono::seconds(2));
+                    m_ping_timer.async_wait([this, self](const boost::system::error_code &wec) {
+                        if (wec || m_closed) return;
+                        BOOST_LOG_TRIVIAL(info) << "Waschbaer LAN: retrying connect (" << m_unreachable_retries << "/3)";
+                        start();
+                    });
+                    return;
+                }
                 if (ec == asio::error::host_unreachable) {
                     fail("tcp_connect: " + ec.message() + ". Check System Settings > Privacy & Security > Local Network");
                     return;
@@ -373,6 +387,7 @@ private:
     ssl::stream<tcp::socket>         m_stream;
     asio::steady_timer               m_timer;
     asio::steady_timer               m_ping_timer;
+    int                              m_unreachable_retries = 0;
     std::string                      m_dev_id, m_ip, m_user, m_pass;
     PinFn                            m_pin_fn;
     StateFn                          m_state_fn;
