@@ -724,6 +724,62 @@ std::string pin_from_certinfo(CURL *curl)
 
 } // namespace
 
+// "verify_job" (InputIpAddressDialog / SendJob check mode) only checks IP and
+// access code: log in over implicit FTPS and list the root, no file involved.
+int LanAgent::verify_ftps(const BBL::PrintParams &params)
+{
+    if (params.dev_ip.empty() || params.password.empty())
+        return BAMBU_NETWORK_ERR_FTP_UPLOAD_FAILED;
+    CURL *curl = curl_easy_init();
+    if (!curl) return BAMBU_NETWORK_ERR_FTP_UPLOAD_FAILED;
+
+    const std::string url  = "ftps://" + params.dev_ip + ":" + std::to_string(FTPS_PORT) + "/";
+    const std::string user = params.username.empty() ? "bblp" : params.username;
+    const std::string known_pin = params.dev_id.empty() ? std::string() : p->pins.get(params.dev_id, "ftp");
+    const std::string pinned    = known_pin.empty() ? std::string() : "sha256//" + known_pin;
+    std::string listing;
+
+    curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
+    curl_easy_setopt(curl, CURLOPT_USERNAME, user.c_str());
+    curl_easy_setopt(curl, CURLOPT_PASSWORD, params.password.c_str());
+    curl_easy_setopt(curl, CURLOPT_DIRLISTONLY, 1L);
+    curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, +[](char *ptr, size_t sz, size_t n, void *ud) -> size_t {
+        auto *out = static_cast<std::string *>(ud);
+        if (out->size() < 64 * 1024) out->append(ptr, sz * n);
+        return sz * n;
+    });
+    curl_easy_setopt(curl, CURLOPT_WRITEDATA, &listing);
+    curl_easy_setopt(curl, CURLOPT_USE_SSL, long(CURLUSESSL_ALL));
+    curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0L);
+    curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 0L);
+    if (!pinned.empty())
+        curl_easy_setopt(curl, CURLOPT_PINNEDPUBLICKEY, pinned.c_str());
+    curl_easy_setopt(curl, CURLOPT_CERTINFO, 1L);
+    curl_easy_setopt(curl, CURLOPT_FTP_SKIP_PASV_IP, 1L);
+    curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 10L);
+    curl_easy_setopt(curl, CURLOPT_TIMEOUT, 20L);
+    curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
+
+    const CURLcode res = curl_easy_perform(curl);
+    if (res == CURLE_OK && known_pin.empty() && !params.dev_id.empty()) {
+        const std::string pin = pin_from_certinfo(curl);
+        if (!pin.empty()) p->pins.check_and_remember(params.dev_id, "ftp", pin);
+    }
+    long ftp_code = 0;
+    curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &ftp_code);
+    curl_easy_cleanup(curl);
+
+    if (res == CURLE_OK) {
+        BOOST_LOG_TRIVIAL(info) << "Waschbaer LAN: FTPS login to " << params.dev_ip << " OK";
+        return BAMBU_NETWORK_SUCCESS;
+    }
+    BOOST_LOG_TRIVIAL(error) << "Waschbaer LAN: FTPS check of " << params.dev_ip << " failed: " << curl_easy_strerror(res) << " (ftp code " << ftp_code << ")";
+    if (res == CURLE_LOGIN_DENIED || ftp_code == 530)
+        BOOST_LOG_TRIVIAL(error) << "Waschbaer LAN: printer refused the access code";
+    // The IP dialog shows "please double check IP and Access Code" for this code.
+    return BAMBU_NETWORK_ERR_CONNECT_FAILED;
+}
+
 int LanAgent::upload_ftps(const BBL::PrintParams &params, const std::string &remote_path, BBL::OnUpdateStatusFn update_fn, BBL::WasCancelledFn cancel_fn)
 {
     if (params.dev_ip.empty() || params.password.empty())
@@ -839,6 +895,8 @@ int LanAgent::start_local_print(const BBL::PrintParams &params, BBL::OnUpdateSta
 
 int LanAgent::start_send_gcode_to_sdcard(const BBL::PrintParams &params, BBL::OnUpdateStatusFn update_fn, BBL::WasCancelledFn cancel_fn, BBL::OnWaitFn)
 {
+    if (params.project_name == "verify_job")
+        return verify_ftps(params);
     const std::string remote = params.ftp_folder + remote_file_name(params);
     int ret = upload_ftps(params, remote, update_fn, cancel_fn);
     if (ret == BAMBU_NETWORK_ERR_CANCELED) return ret;
