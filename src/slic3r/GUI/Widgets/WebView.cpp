@@ -5,6 +5,7 @@
 #include "slic3r/GUI/I18N.hpp"
 #include "slic3r/GUI/MsgDialog.hpp"
 #include "slic3r/Utils/MacDarkMode.hpp"
+#include "slic3r/Utils/Http.hpp"
 
 #include <chrono>
 #include <deque>
@@ -1254,6 +1255,12 @@ wxWebView *WebView::CreateWebView(wxWindow *parent, wxString const &url, wxStrin
     url2.Replace("\\", "/");
 #endif
     if (!url2.empty()) { url2 = wxURI(url2).BuildURI(); }
+#if WASCHBAER_OFFLINE
+    if (Slic3r::Http::is_blocked_host(url2.ToStdString(wxConvUTF8))) {
+        BOOST_LOG_TRIVIAL(warning) << "Waschbaer offline build: blocked webview to vendor cloud";
+        url2 = "about:blank";
+    }
+#endif
     //BOOST_LOG_TRIVIAL(trace) << __FUNCTION__ << ": " << url2.ToUTF8();
 
     // Without this the page renders blank and the log says nothing about why.
@@ -1293,6 +1300,16 @@ wxWebView *WebView::CreateWebView(wxWindow *parent, wxString const &url, wxStrin
     const bool has_backend_attempt = webView != nullptr;
     if (webView) {
         on_webview_evt(webView);
+#if WASCHBAER_OFFLINE
+        webView->Bind(wxEVT_WEBVIEW_NAVIGATING, [](wxWebViewEvent &evt) {
+            if (Slic3r::Http::is_blocked_host(evt.GetURL().ToStdString(wxConvUTF8))) {
+                BOOST_LOG_TRIVIAL(warning) << "Waschbaer offline build: vetoed navigation to vendor cloud";
+                evt.Veto();
+                return;
+            }
+            evt.Skip();
+        });
+#endif
 
         webView->SetBackgroundColour(StateColor::darkModeColorFor(*wxWHITE));
 

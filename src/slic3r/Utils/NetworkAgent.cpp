@@ -214,6 +214,12 @@ std::string NetworkAgent::get_libpath_in_current_directory(std::string library_n
 
 int NetworkAgent::initialize_network_module(bool using_backup, bool validate_cert)
 {
+#if WASCHBAER_OFFLINE
+    // Waschbaer: never load Bambu's closed networking plugin. LAN printing will be
+    // provided by an open in-tree agent (phase 2).
+    BOOST_LOG_TRIVIAL(info) << "Waschbaer offline build: closed network plugin disabled";
+    return -1;
+#endif
     //int ret = -1;
     std::string library;
     std::string data_dir_str = data_dir();
@@ -1882,6 +1888,9 @@ int NetworkAgent::get_my_token(std::string ticket, unsigned int* http_code, std:
 
 int NetworkAgent::track_enable(bool enable)
 {
+#if WASCHBAER_OFFLINE
+    return 0; // Waschbaer: analytics disabled
+#endif
     enable_track = enable;
     int ret = 0;
     if (network_agent && track_enable_ptr) {
@@ -1894,6 +1903,9 @@ int NetworkAgent::track_enable(bool enable)
 
 int NetworkAgent::track_remove_files()
 {
+#if WASCHBAER_OFFLINE
+    return 0; // Waschbaer: analytics disabled
+#endif
     int ret = 0;
     if (network_agent && track_remove_files_ptr) {
         ret = track_remove_files_ptr(network_agent);
@@ -1904,6 +1916,9 @@ int NetworkAgent::track_remove_files()
 
 int NetworkAgent::track_event(std::string evt_key, std::string content)
 {
+#if WASCHBAER_OFFLINE
+    return 0; // Waschbaer: analytics disabled
+#endif
     if (!this->enable_track)
         return 0;
 
@@ -1921,6 +1936,9 @@ int NetworkAgent::track_event(std::string evt_key, std::string content)
 
 int NetworkAgent::track_header(std::string header)
 {
+#if WASCHBAER_OFFLINE
+    return 0; // Waschbaer: analytics disabled
+#endif
     if (!this->enable_track)
         return 0;
     int ret = 0;
@@ -1934,6 +1952,9 @@ int NetworkAgent::track_header(std::string header)
 
 int NetworkAgent::track_update_property(std::string name, std::string value, std::string type)
 {
+#if WASCHBAER_OFFLINE
+    return 0; // Waschbaer: analytics disabled
+#endif
     if (!this->enable_track)
         return 0;
 
@@ -1948,6 +1969,9 @@ int NetworkAgent::track_update_property(std::string name, std::string value, std
 
 int NetworkAgent::track_get_property(std::string name, std::string& value, std::string type)
 {
+#if WASCHBAER_OFFLINE
+    return 0; // Waschbaer: analytics disabled
+#endif
     if (!this->enable_track)
         return 0;
 

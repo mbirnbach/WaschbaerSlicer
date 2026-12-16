@@ -121,6 +121,13 @@ elseif (MSVC)
 endif ()
 
 # Proposal for C++ unit tests and sandboxes
+# Waschbaer: privacy build. No telemetry, no update checks, no Bambu cloud,
+# no closed network plugin download, no remote version kill switch.
+option(WASCHBAER_OFFLINE "Build without any calls to Bambu Lab or other cloud services" ON)
+if (WASCHBAER_OFFLINE)
+    add_compile_definitions(WASCHBAER_OFFLINE=1 BBL_DISABLE_VERSION_POLICY=1)
+endif ()
+
 option(SLIC3R_BUILD_SANDBOXES   "Build development sandboxes" OFF)
 option(SLIC3R_BUILD_TESTS       "Build unit tests" OFF)
 
