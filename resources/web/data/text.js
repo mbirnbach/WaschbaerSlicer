@@ -3097,6 +3097,6 @@ function GetCurrentTextByKey( key )
 		let t = LangText[lang];
 		for (let k in t)
 			if (typeof t[k] === 'string')
-				t[k] = t[k].replace(/Bambu ?Studio/g, 'Waschbär Slicer');
+				t[k] = t[k].replace(/\bDas Bambu ?Studio/g, 'Der Waschbär Slicer').replace(/Bambu ?Studio/g, 'Waschbär Slicer');
 	}
 })();

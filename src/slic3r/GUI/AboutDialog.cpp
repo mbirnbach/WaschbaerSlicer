@@ -333,12 +333,14 @@ AboutDialog::AboutDialog()
 
     std::vector<wxString> text_list;
 #if WASCHBAER_OFFLINE
-    // Plain strings on purpose: _L() would rebrand "Bambu Studio" in the credits.
+    // wxGetTranslation instead of _L(): these upstream strings are translated,
+    // and _L() would turn the "Bambu Studio" credit into our own name.
     text_list.push_back(wxString::FromUTF8("Waschbär Slicer is a community fork of Bambu Studio by Bambu Lab. It is not affiliated with or endorsed by Bambu Lab."));
-    text_list.push_back("Bambu Studio is based on PrusaSlicer by Prusa Research and SuperSlicer by Merill (supermerill).");
-    text_list.push_back("PrusaSlicer is originally based on Slic3r by Alessandro Ranellucci and the RepRap community.");
-    text_list.push_back("Bambu Studio also referenced some ideas from Cura by Ultimaker.");
-    text_list.push_back("Many parts come from community contributions and are attributed in the corresponding code comments.");
+    text_list.push_back(wxGetTranslation("Bambu Studio is based on PrusaSlicer by PrusaResearch and SuperSlicer by Merill(supermerill)."));
+    text_list.push_back(wxGetTranslation("PrusaSlicer is originally based on Slic3r by Alessandro Ranellucci."));
+    text_list.push_back(wxGetTranslation("Slic3r was created by Alessandro Ranellucci with the help of many other contributors."));
+    text_list.push_back(wxGetTranslation("Bambu Studio also referenced some ideas from Cura by Ultimaker."));
+    text_list.push_back(wxGetTranslation("There many parts of the software that come from community contributions, so we're unable to list them one-by-one, and instead, they'll be attributed in the corresponding code comments."));
 #else
     text_list.push_back(_L("Bambu Studio is based on PrusaSlicer by PrusaResearch and SuperSlicer by Merill(supermerill)."));
     text_list.push_back(_L("PrusaSlicer is originally based on Slic3r by Alessandro Ranellucci."));
@@ -399,7 +401,8 @@ AboutDialog::AboutDialog()
 
 #if WASCHBAER_OFFLINE
     // Upstream copyright notice is kept, as the AGPL requires.
-    Label *copyright_text = new Label(this, Label::Body_14, "Bambu Studio: Copyright (C) 2021-2025 Lunkuo. Modifications: Waschbaer Slicer contributors.");
+    // Two lines so the window stays as wide as the banner.
+    Label *copyright_text = new Label(this, Label::Body_14, "Bambu Studio: Copyright (C) 2021-2025 Lunkuo\nModifications: Waschbaer Slicer contributors", wxALIGN_CENTRE_HORIZONTAL);
 #else
     Label *copyright_text = new Label(this, Label::Body_14, "Copyright(C) 2021-2025 Lunkuo All Rights Reserved");
 #endif
