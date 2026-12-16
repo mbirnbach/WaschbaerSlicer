@@ -283,7 +283,11 @@ bool is_associate_files(std::wstring extend)
     wchar_t app_path[MAX_PATH];
     ::GetModuleFileNameW(nullptr, app_path, sizeof(app_path));
 
+    #if WASCHBAER_OFFLINE
+    std::wstring prog_id             = L" Waschbaer.Slicer.1"; // don't take over Bambu Studio's file associations
+#else
     std::wstring prog_id             = L" Bambu.Studio.1";
+#endif
     std::wstring reg_base            = L"Software\\Classes";
     std::wstring reg_extension       = reg_base + L"\\." + extend;
 
@@ -1185,10 +1189,10 @@ std::string extract_model_download_url_from_open(const std::string &protocol_url
 
 std::string extract_model_download_url_from_mac(const std::string &protocol_url)
 {
-    const std::string key = "bambustudioopen://";
-    if (!boost::istarts_with(protocol_url, key))
-        return {};
-    return Http::url_decode(protocol_url.substr(key.size()));
+    for (const std::string key : { std::string("waschbaerslicer://"), std::string("bambustudioopen://") })
+        if (boost::istarts_with(protocol_url, key))
+            return Http::url_decode(protocol_url.substr(key.size()));
+    return {};
 }
 } // namespace
 
@@ -1357,7 +1361,8 @@ void GUI_App::post_init()
             %this->init_params->input_files.size() %this->init_params->input_gcode;
 
         if (this->init_params->input_files.size() == 1 &&
-            boost::starts_with(this->init_params->input_files.front(), "bambustudio://open")) {
+            (boost::starts_with(this->init_params->input_files.front(), "bambustudio://open") ||
+             boost::starts_with(this->init_params->input_files.front(), "waschbaerslicer://open"))) {
 
             std::string input_str = extract_model_download_url_from_open(this->init_params->input_files.front());
 
@@ -8600,7 +8605,7 @@ void GUI_App::MacOpenURL(const wxString& url)
     BOOST_LOG_TRIVIAL(trace) << "get mac url " << url;
 #endif
 
-    if (!url.empty() && boost::starts_with(url, "bambustudioopen://")) {
+    if (!url.empty() && (boost::istarts_with(url.ToStdString(), "waschbaerslicer://") || boost::starts_with(url, "bambustudioopen://"))) {
         std::string decoded_url = extract_model_download_url_from_mac(url.ToStdString());
         if (decoded_url.empty())
             return;
@@ -9460,8 +9465,13 @@ void GUI_App::associate_files(std::wstring extend)
     ::GetModuleFileNameW(nullptr, app_path, sizeof(app_path));
 
     std::wstring prog_path = L"\"" + std::wstring(app_path) + L"\"";
+#if WASCHBAER_OFFLINE
+    std::wstring prog_id = L" Waschbaer.Slicer.1";
+    std::wstring prog_desc = L"WaschbaerSlicer";
+#else
     std::wstring prog_id = L" Bambu.Studio.1";
     std::wstring prog_desc = L"BambuStudio";
+#endif
     std::wstring prog_command = prog_path + L" \"%1\"";
     std::wstring reg_base = L"Software\\Classes";
     std::wstring reg_extension = reg_base + L"\\." + extend;
@@ -9483,8 +9493,13 @@ void GUI_App::disassociate_files(std::wstring extend)
     ::GetModuleFileNameW(nullptr, app_path, sizeof(app_path));
 
     std::wstring prog_path = L"\"" + std::wstring(app_path) + L"\"";
+#if WASCHBAER_OFFLINE
+    std::wstring prog_id = L" Waschbaer.Slicer.1";
+    std::wstring prog_desc = L"WaschbaerSlicer";
+#else
     std::wstring prog_id = L" Bambu.Studio.1";
     std::wstring prog_desc = L"BambuStudio";
+#endif
     std::wstring prog_command = prog_path + L" \"%1\"";
     std::wstring reg_base = L"Software\\Classes";
     std::wstring reg_extension = reg_base + L"\\." + extend;
