@@ -755,6 +755,9 @@ bool SendSystemInfoDialog::send_info(wxString& message)
 // The only function callable from outside this unit.
 void show_send_system_info_dialog_if_needed()
 {
+#if WASCHBAER_OFFLINE
+    return; // Waschbaer: never upload system info
+#endif
     if (wxGetApp().is_gcode_viewer() || ! should_dialog_be_shown())
         return;
 

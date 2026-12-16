@@ -1785,6 +1785,9 @@ std::string GUI_App::get_model_http_url(std::string country_code)
 
 std::string GUI_App::get_plugin_url(std::string name, std::string country_code)
 {
+#if WASCHBAER_OFFLINE
+    return {}; // Waschbaer: no plugin downloads
+#endif
     std::string url = get_http_url(country_code);
 
     std::string curr_version = SLIC3R_VERSION;
@@ -1813,6 +1816,9 @@ static std::string decode(std::string const& extra, std::string const& path = {}
 
 int GUI_App::download_plugin(std::string name, std::string package_name, InstallProgressFn pro_fn, WasCancelledFn cancel_fn)
 {
+#if WASCHBAER_OFFLINE
+    return -1; // Waschbaer: closed plugin is never downloaded
+#endif
     int result = 0;
     json j;
     std::string err_msg;
@@ -2215,6 +2221,9 @@ void GUI_App::remove_old_networking_plugins()
 
 int GUI_App::updating_bambu_networking()
 {
+#if WASCHBAER_OFFLINE
+    return -1; // Waschbaer: closed plugin is never downloaded
+#endif
     DownloadProgressDialog dlg(_L("Downloading Bambu Network Plug-in"));
     dlg.ShowModal();
     return 0;
@@ -2887,6 +2896,9 @@ void GUI_App::copy_older_config()
 
 std::map<std::string, std::string> GUI_App::get_extra_header()
 {
+#if WASCHBAER_OFFLINE
+    return {}; // Waschbaer: no device-id / OS fingerprint headers
+#endif
     std::map<std::string, std::string> extra_headers;
     extra_headers.insert(std::make_pair("X-BBL-Client-Type", "slicer"));
     extra_headers.insert(std::make_pair("X-BBL-Client-Name", SLIC3R_APP_NAME));
@@ -5294,6 +5306,9 @@ void GUI_App::refresh_homepage_access_ui()
 
 void GUI_App::fetch_minors_decisions()
 {
+#if WASCHBAER_OFFLINE
+    return; // Waschbaer: cloud account feature
+#endif
 #if !BBL_ENABLE_MINORS_DECISION
     check_track_enable();            // feature off: enable telemetry per config, as before
     return;
@@ -6189,6 +6204,9 @@ void GUI_App::enable_user_preset_folder(bool enable)
 
 void GUI_App::save_privacy_policy_history(bool agree, std::string source)
 {
+#if WASCHBAER_OFFLINE
+    return; // Waschbaer: no local tracking history file
+#endif
     /*trace*/
     wxGetApp().report_consent_common(agree, "studio_improvement_policy_enable", "StudioImprovementPolicy");
 
@@ -6335,6 +6353,9 @@ void GUI_App::reset_to_active()
 
 void GUI_App::check_update(bool show_tips, int by_user)
 {
+#if WASCHBAER_OFFLINE
+    return; // Waschbaer: no update checks
+#endif
     if (version_info.version_str.empty() || version_info.url.empty()) {
         check_beta_version();
         return;
@@ -6462,6 +6483,9 @@ bool GUI_App::check_send_print_version_policy()
 
 void GUI_App::check_new_version(bool show_tips, int by_user)
 {
+#if WASCHBAER_OFFLINE
+    return; // Waschbaer: no update checks
+#endif
     std::string platform = "windows";
 
 #ifdef __WINDOWS__
@@ -6534,6 +6558,9 @@ void GUI_App::check_new_version(bool show_tips, int by_user)
 
 void GUI_App::check_beta_version(bool show_tips_when_no_beta)
 {
+#if WASCHBAER_OFFLINE
+    return; // Waschbaer: no update checks
+#endif
     // When the beta channel is off the stable callers have already shown the toast
     // (see check_update / check_new_version), so we just bail out here.
     if (app_config->get("enable_beta_version_update") != "true") {
@@ -6892,6 +6919,9 @@ void GUI_App::on_check_privacy_update(wxCommandEvent& evt)
 
 void GUI_App::check_privacy_version(int online_login)
 {
+#if WASCHBAER_OFFLINE
+    request_user_handle(online_login); return; // Waschbaer: no privacy-version fetch
+#endif
     update_http_extra_header();
     std::string query_params = "?policy/privacy=00.00.00.00";
     std::string url = get_http_url(app_config->get_country_code()) + query_params;
@@ -6943,6 +6973,9 @@ void GUI_App::check_privacy_version(int online_login)
 
 void GUI_App::report_consent(std::string expand)
 {
+#if WASCHBAER_OFFLINE
+    return; // Waschbaer: no consent reporting
+#endif
     if(expand.empty()) return;
 
     if (m_agent && app_config->is_engineering_region()) {
@@ -9287,6 +9320,9 @@ bool GUI_App::open_browser_with_warning_dialog(const wxString& url, int flags/* 
 
 void GUI_App::report_consent_common(bool agree, std::string scene, std::string formID)
 {
+#if WASCHBAER_OFFLINE
+    return; // Waschbaer: no consent reporting
+#endif
     json consentBody;
     json formItemArray = json::array();
     json formItem;

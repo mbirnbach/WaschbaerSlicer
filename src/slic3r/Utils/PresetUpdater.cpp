@@ -1674,6 +1674,9 @@ PresetUpdater::~PresetUpdater()
 //BBS: refine the preset updater logic
 void PresetUpdater::sync(std::string http_url, std::string language, std::string plugin_version, PresetBundle *preset_bundle)
 {
+#if WASCHBAER_OFFLINE
+    return; // Waschbaer: profiles ship with the app, no cloud sync
+#endif
     //p->set_download_prefs(GUI::wxGetApp().app_config);
     if (!p->enabled_version_check && !p->enabled_config_update) { return; }
 

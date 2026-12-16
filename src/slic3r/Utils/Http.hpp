@@ -187,6 +187,8 @@ public:
     static std::string tls_system_cert_store();
 
 	// converts the given string to an url_encoded_string
+	// Waschbaer: true when the URL points at a vendor cloud that this build never contacts.
+	static bool is_blocked_host(const std::string &url);
 	static std::string url_encode(const std::string &str);
 	static std::string url_decode(const std::string &str);
 

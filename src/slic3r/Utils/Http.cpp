@@ -11,6 +11,8 @@
 #include <boost/filesystem/path.hpp>
 #include <boost/filesystem.hpp>
 #include <boost/format.hpp>
+#include <boost/algorithm/string/case_conv.hpp>
+#include <boost/algorithm/string/predicate.hpp>
 
 #include <curl/curl.h>
 #include "libslic3r/Log.hpp"
@@ -106,6 +108,7 @@ struct Http::priv
 	// Using a deque here because unlike vector it doesn't ivalidate pointers on insertion
 	std::deque<fs::ifstream> form_files;
 	std::string postfields;
+	std::string url;             // Waschbaer: kept for the offline host guard
 	std::string error_buffer;    // Used for CURLOPT_ERRORBUFFER
     std::string headers;
 	size_t limit;
@@ -161,6 +164,7 @@ Http::priv::priv(const std::string &url)
 	, error_buffer(CURL_ERROR_SIZE + 1, '\0')
 	, limit(0)
 	, cancel(false)
+	, url(url)
 {
     Http::tls_global_init();
 
@@ -388,9 +392,47 @@ std::string Http::priv::body_size_error()
 	return (boost::format("HTTP body data size exceeded limit (%1% bytes)") % limit).str();
 }
 
+#if WASCHBAER_OFFLINE
+// Waschbaer: hard block for vendor clouds. Every request made through Http goes
+// through here, so a forgotten call site can't leak anything to these hosts.
+static bool waschbaer_host_blocked(const std::string &url)
+{
+    static const char *blocked_suffixes[] = {
+        "bambulab.com", "bambulab.cn", "bambulab.net", "bambu-lab.com",
+        "bblmw.com", "bblmw.cn", "makerworld.com", "makerworld.com.cn",
+        "helioadditive.com", "aliyuncs.com", "makerlab-prod.s3-accelerate.amazonaws.com",
+    };
+    std::string host = url;
+    auto scheme = host.find("://");
+    if (scheme != std::string::npos) host = host.substr(scheme + 3);
+    host = host.substr(0, host.find_first_of("/?#"));
+    auto at = host.rfind('@');
+    if (at != std::string::npos) host = host.substr(at + 1);
+    host = host.substr(0, host.find(':'));
+    boost::algorithm::to_lower(host);
+    while (!host.empty() && host.back() == '.') host.pop_back();
+    for (const char *suffix : blocked_suffixes) {
+        const std::string sfx(suffix);
+        if (host == sfx || boost::algorithm::ends_with(host, "." + sfx))
+            return true;
+    }
+    return false;
+}
+#endif
+
 void Http::priv::http_perform()
 {
+#if WASCHBAER_OFFLINE
+	if (waschbaer_host_blocked(url)) {
+		BOOST_LOG_TRIVIAL(warning) << "Waschbaer offline build: blocked request to vendor cloud";
+		if (errorfn) { errorfn(std::string(), "Blocked: vendor cloud access is disabled in this build", 0); }
+		return;
+	}
+	// Don't let a redirect carry us to a host we would have blocked.
+	::curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 0L);
+#else
 	::curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
+#endif
 	::curl_easy_setopt(curl, CURLOPT_POSTREDIR, CURL_REDIR_POST_ALL);
 	::curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, writecb);
 	::curl_easy_setopt(curl, CURLOPT_WRITEDATA, static_cast<void*>(this));
@@ -742,6 +784,9 @@ Http Http::del(std::string url)
 
 void Http::set_extra_headers(std::map<std::string, std::string> headers)
 {
+#if WASCHBAER_OFFLINE
+    headers.clear(); // never attach device id / OS fingerprint headers
+#endif
     std::lock_guard<std::mutex> l(g_mutex);
 	extra_headers.swap(headers);
 }
@@ -750,6 +795,16 @@ std::map<std::string, std::string> Http::get_extra_headers()
 {
     std::lock_guard<std::mutex> l(g_mutex);
     return extra_headers;
+}
+
+bool Http::is_blocked_host(const std::string &url)
+{
+#if WASCHBAER_OFFLINE
+    return waschbaer_host_blocked(url);
+#else
+    (void)url;
+    return false;
+#endif
 }
 
 bool Http::ca_file_supported()
