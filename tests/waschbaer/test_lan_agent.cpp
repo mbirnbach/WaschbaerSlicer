@@ -128,6 +128,10 @@ static void test_print_command()
     CHECK(cmd["print"]["param"] == "Metadata/plate_3.gcode");
     CHECK(cmd["print"]["url"] == "file:///sdcard/Benchy_v2.3mf");
     CHECK(cmd["print"]["sequence_id"] == "42");
+    CHECK(LanAgent::print_file_url("01P00A123456789", "a.3mf") == "file:///sdcard/a.3mf");   // P1S
+    CHECK(LanAgent::print_file_url("00M09A123456789", "a.3mf") == "file:///sdcard/a.3mf");   // X1C
+    CHECK(LanAgent::print_file_url("31B00A123456129", "a.3mf") == "ftp:///a.3mf");           // H2C
+    CHECK(LanAgent::print_file_url("", "a.3mf") == "ftp:///a.3mf");
     CHECK(cmd["print"]["ams_mapping"] == json::array({0, 2, -1}));
     CHECK(cmd["print"]["bed_levelling"] == true);
     CHECK(cmd["print"]["use_ams"] == true);

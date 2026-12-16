@@ -650,6 +650,17 @@ std::string LanAgent::remote_file_name(const BBL::PrintParams &params)
     return name;
 }
 
+std::string LanAgent::print_file_url(const std::string &dev_id, const std::string &path)
+{
+    // Serial prefixes of the models that still use the SD-card URL scheme
+    // (X1C, X1, X1E, P1P, P1S, A1 mini, A1). Everything else gets ftp:///.
+    static const char *legacy[] = { "00M", "00W", "03W", "01S", "01P", "030", "039" };
+    for (const char *pre : legacy)
+        if (dev_id.rfind(pre, 0) == 0)
+            return SDCARD_URL_PREFIX + path;
+    return "ftp:///" + path;
+}
+
 std::string LanAgent::build_project_file_command(const BBL::PrintParams &params, const std::string &url, const std::string &sequence_id)
 {
     const int plate = params.plate_index > 0 ? params.plate_index : 1;
@@ -676,6 +687,8 @@ std::string LanAgent::build_project_file_command(const BBL::PrintParams &params,
     cmd["auto_bed_leveling"] = params.auto_bed_leveling;
     cmd["auto_flow_cali"]    = params.auto_flow_cali;
     cmd["auto_offset_cali"]  = params.auto_offset_cali;
+    // Newer firmware decides flow calibration from this integer, not flow_cali.
+    cmd["extrude_cali_flag"] = params.auto_flow_cali;
     cmd["extrude_cali_manual_mode"] = params.extruder_cali_manual_mode;
     cmd["ams_mapping"]    = parse_json_or_null(params.ams_mapping);
     if (cmd["ams_mapping"].is_null()) cmd["ams_mapping"] = json::array();
@@ -905,7 +918,9 @@ int LanAgent::start_local_print(const BBL::PrintParams &params, BBL::OnUpdateSta
     if (ret == BAMBU_NETWORK_ERR_CANCELED) return ret;
     if (ret != 0) return BAMBU_NETWORK_ERR_PRINT_LP_UPLOAD_FTP_FAILED;
     if (cancel_fn && cancel_fn()) return BAMBU_NETWORK_ERR_CANCELED;
-    return send_project_file(params, SDCARD_URL_PREFIX + remote, update_fn, cancel_fn);
+    const std::string url = print_file_url(params.dev_id, remote);
+    BOOST_LOG_TRIVIAL(info) << "Waschbaer LAN: uploaded " << remote << ", starting print from " << url;
+    return send_project_file(params, url, update_fn, cancel_fn);
 }
 
 int LanAgent::start_send_gcode_to_sdcard(const BBL::PrintParams &params, BBL::OnUpdateStatusFn update_fn, BBL::WasCancelledFn cancel_fn, BBL::OnWaitFn)
@@ -925,7 +940,7 @@ int LanAgent::start_sdcard_print(const BBL::PrintParams &params, BBL::OnUpdateSt
     std::string path = params.dst_file.empty() ? remote_file_name(params) : params.dst_file;
     while (!path.empty() && path.front() == '/') path.erase(path.begin());
     if (path.rfind("sdcard/", 0) == 0) path = path.substr(7);
-    return send_project_file(params, SDCARD_URL_PREFIX + path, update_fn, cancel_fn);
+    return send_project_file(params, print_file_url(params.dev_id, path), update_fn, cancel_fn);
 }
 
 }} // namespace Slic3r::Waschbaer
