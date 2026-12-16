@@ -402,7 +402,7 @@ AboutDialog::AboutDialog()
 #if WASCHBAER_OFFLINE
     // Upstream copyright notice is kept, as the AGPL requires.
     // Two lines so the window stays as wide as the banner.
-    Label *copyright_text = new Label(this, Label::Body_14, "Bambu Studio: Copyright (C) 2021-2025 Lunkuo\nModifications: Waschbaer Slicer contributors", wxALIGN_CENTRE_HORIZONTAL);
+    Label *copyright_text = new Label(this, Label::Body_14, wxString::FromUTF8("Bambu Studio: Copyright (C) 2021-2025 Lunkuo\nModifications: Waschbär Slicer contributors"), wxALIGN_CENTRE_HORIZONTAL);
 #else
     Label *copyright_text = new Label(this, Label::Body_14, "Copyright(C) 2021-2025 Lunkuo All Rights Reserved");
 #endif
