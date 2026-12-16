@@ -39,10 +39,11 @@
   <array>
     <dict>
       <key>CFBundleURLName</key>
-      <string>bambustudioopen url</string>
+      <string>waschbaerslicer url</string>
       <key>CFBundleURLSchemes</key>
       <array>
-        <string>bambustudioopen</string>
+        <!-- Own scheme: registering bambustudioopen would fight Bambu Studio for the links -->
+        <string>waschbaerslicer</string>
       </array>
     </dict>
   </array>
