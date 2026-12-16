@@ -205,7 +205,7 @@ static void integration(const std::string &cfg_dir)
     CHECK(last_stage == BBL::PrintingStageFinished);
     CHECK(max_upload == 100);
     const char *ftproot_env = std::getenv("WASCHBAER_ITEST_FTPROOT");
-    const boost::filesystem::path uploaded = boost::filesystem::path(ftproot_env ? ftproot_env : "/tmp/waschbaer_itest/ftproot") / "itest job.3mf";
+    const boost::filesystem::path uploaded = boost::filesystem::path(ftproot_env ? ftproot_env : "/tmp/waschbaer_itest/ftproot") / "itest_job.3mf";
     CHECK(boost::filesystem::exists(uploaded));
     CHECK(boost::filesystem::exists(uploaded) && boost::filesystem::file_size(uploaded) == 200000);
     {
@@ -213,6 +213,13 @@ static void integration(const std::string &cfg_dir)
         json j = json::parse(pins);
         CHECK(j["SN123"].contains("mqtt") && j["SN123"].contains("ftp"));
         CHECK(j["SN123"]["mqtt"] == j["SN123"]["ftp"]); // same cert on both services in this setup
+    }
+
+    // Printer rejects the command with upper-case "FAIL" (H2C): must be an error.
+    {
+        BBL::PrintParams r2 = p;
+        r2.task_name = "reject_me";
+        CHECK(agent.start_local_print(r2, nullptr, [] { return false; }) == BAMBU_NETWORK_ERR_PRINT_LP_PUBLISH_MSG_FAILED);
     }
 
     // Second upload uses the pinned key and still works.
