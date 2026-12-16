@@ -1149,6 +1149,14 @@ int NetworkAgent::ping_bind(std::string ping_code)
 
 int NetworkAgent::bind_detect(std::string dev_ip, std::string sec_link, detectResult& detect)
 {
+#if WASCHBAER_OFFLINE
+    // The LAN agent has no bind_detect. Returning 0 here meant "success with
+    // empty data": startup reconnect then selected a printer with an empty
+    // serial and forgot the last printer. -3 makes every caller fall back to
+    // the saved serial/IP/access code (and the IP dialog asks for the serial).
+    if (!bind_detect_ptr)
+        return -3;
+#endif
     int ret = 0;
     if (network_agent && bind_detect_ptr) {
         ret = bind_detect_ptr(network_agent, dev_ip, sec_link, detect);
