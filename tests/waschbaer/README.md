@@ -31,3 +31,21 @@ WASCHBAER_ITEST=mismatch /tmp/test_lan_agent /tmp/waschbaer_itest/cfg
 ```
 
 These don't prove compatibility with real printers. See `doc/waschbaer/LAN_MODE.md` for the hardware checklist.
+
+## Camera tests
+
+`test_camera.cpp` covers the open camera tunnel (`CameraTunnel`, `H264Rtp`): H.264 depacketizing, picture size, URL parsing and the key check. It needs no network.
+
+```sh
+g++ -std=c++17 -DBOOST_LOG_DYN_LINK -Isrc -I/tmp/wb-inc tests/waschbaer/test_camera.cpp \
+    src/slic3r/Utils/WaschbaerLan/{MqttCodec,SsdpParser,LanAgent,H264Rtp,CameraTunnel}.cpp -o /tmp/test_camera \
+    -lboost_log -lboost_filesystem -lboost_thread -lpthread -lssl -lcrypto -lcurl
+/tmp/test_camera
+```
+
+To read a real printer's stream for a few seconds, pass a folder for the remembered keys and `-`, then type the URL, so that the access code stays out of the shell history:
+
+```sh
+/tmp/test_camera /tmp/wb-cfg -
+bambu:///rtsps___bblp:<access code>@<ip>/streaming/live/1?proto=rtsps&device=<serial>
+```

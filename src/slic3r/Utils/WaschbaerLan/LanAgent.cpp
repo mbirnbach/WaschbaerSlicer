@@ -95,9 +95,27 @@ json parse_json_or_null(const std::string &s)
 
 } // namespace
 
+std::string peer_key_pin(ssl_st *connection)
+{
+#if OPENSSL_VERSION_NUMBER >= 0x30000000L
+    X509 *cert = SSL_get1_peer_certificate(connection);
+#else
+    X509 *cert = SSL_get_peer_certificate(connection);
+#endif
+    const std::string pin = spki_pin(cert);
+    if (cert) X509_free(cert);
+    return pin;
+}
+
 // ---------------------------------------------------------------------------
 // PinStore
 // ---------------------------------------------------------------------------
+
+PinStore &PinStore::shared()
+{
+    static PinStore store;
+    return store;
+}
 
 void PinStore::set_file(const std::string &path)
 {
@@ -152,6 +170,25 @@ PinStore::Result PinStore::check_and_remember(const std::string &dev_id, const s
         return Result::FirstUse;
     }
     return known == pin ? Result::Match : Result::Mismatch;
+}
+
+bool PinStore::trusts(const std::string &dev_id, const std::string &service, const std::string &pin)
+{
+    if (dev_id.empty() || pin.empty()) return false;
+    std::lock_guard<std::mutex> l(m_mutex);
+    load_locked();
+    bool known = false;
+    auto d = m_pins.find(dev_id);
+    if (d != m_pins.end()) {
+        for (auto &[svc, p] : d->second) {
+            if (p == pin) return true;
+            if (!p.empty()) known = true;
+        }
+    }
+    if (known) return false;
+    m_pins[dev_id][service] = pin;
+    save_locked();
+    return true;
 }
 
 std::string PinStore::get(const std::string &dev_id, const std::string &service)
@@ -263,13 +300,7 @@ public:
 private:
     bool check_pin()
     {
-#if OPENSSL_VERSION_NUMBER >= 0x30000000L
-        X509 *cert = SSL_get1_peer_certificate(m_stream.native_handle());
-#else
-        X509 *cert = SSL_get_peer_certificate(m_stream.native_handle());
-#endif
-        const std::string pin = spki_pin(cert);
-        if (cert) X509_free(cert);
+        const std::string pin = peer_key_pin(m_stream.native_handle());
         if (pin.empty()) return false;
         return m_pin_fn(pin);
     }
@@ -409,7 +440,7 @@ struct LanAgent::Impl {
     ssl::context                                            ssl_ctx{ssl::context::tls_client};
     std::thread                                             thread;
 
-    PinStore pins;
+    PinStore &pins = PinStore::shared();
 
     std::mutex                  cb_mutex;
     BBL::OnMsgArrivedFn         on_ssdp;

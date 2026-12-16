@@ -6,6 +6,7 @@
 #include "slic3r/GUI/I18N.hpp"
 
 #include "../../Utils/NetworkAgent.hpp"
+#include "../../Utils/WaschbaerLan/CameraTunnel.hpp"
 #include "../BitmapCache.hpp"
 
 #include <boost/algorithm/hex.hpp>
@@ -1830,6 +1831,11 @@ static void* module = NULL;
 static void* get_function(const char* name)
 {
     void* function = nullptr;
+
+#if WASCHBAER_OFFLINE
+    // Waschbaer: BambuSource is never loaded, the open camera tunnel takes its place.
+    return Slic3r::Waschbaer::camera_tunnel_function(name);
+#endif
 
     if (!module)
         return function;

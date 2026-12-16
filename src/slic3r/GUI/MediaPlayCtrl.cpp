@@ -46,6 +46,10 @@ static std::map<int, std::string> error_messages = {
     {101, L("The player is not loaded, please click \"play\" button to retry.")},
     {102, L("The player is not loaded, please click \"play\" button to retry.")},
     {103, L("The player is not loaded, please click \"play\" button to retry.")},
+    // Waschbaer: from WaschbaerLan/CameraTunnel.hpp
+    {110, L("Connection failed, please double check IP and Access Code")},
+    {111, L("The printer's security key has changed, so the camera was not opened.")},
+    {112, L("The camera of this printer model is not supported yet.")},
     {-2, L("Plugin library failed to load. Click here to view the solution.")}};
 
 namespace Slic3r {

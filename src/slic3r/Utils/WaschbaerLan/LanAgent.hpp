@@ -19,6 +19,8 @@
 
 #include "../bambu_networking.hpp"
 
+struct ssl_st; // OpenSSL's SSL
+
 namespace Slic3r { namespace Waschbaer {
 
 // Trust-on-first-use store for printer TLS keys, so a device on the network
@@ -27,9 +29,16 @@ class PinStore {
 public:
     enum class Result { Match, FirstUse, Mismatch };
 
+    // The one store that the agent and the camera use, so that they can't
+    // overwrite each other's entries in the file.
+    static PinStore &shared();
+
     void        set_file(const std::string &path);
-    // `service` is "mqtt" or "ftp"; `pin` is base64(sha256(SubjectPublicKeyInfo)).
+    // `service` is "mqtt", "ftp" or "camera"; `pin` is base64(sha256(SubjectPublicKeyInfo)).
     Result      check_and_remember(const std::string &dev_id, const std::string &service, const std::string &pin);
+    // True if any service of this printer already uses this key. A printer without
+    // any remembered key gets this one remembered for `service`.
+    bool        trusts(const std::string &dev_id, const std::string &service, const std::string &pin);
     std::string get(const std::string &dev_id, const std::string &service);
     void        forget(const std::string &dev_id);
 
@@ -42,6 +51,9 @@ private:
     bool        m_loaded = false;
     std::map<std::string, std::map<std::string, std::string>> m_pins;
 };
+
+// base64(sha256(SubjectPublicKeyInfo)) of the other side's certificate, empty if there is none.
+std::string peer_key_pin(ssl_st *connection);
 
 class MqttSession;
 
