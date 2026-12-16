@@ -2,6 +2,8 @@
 #include "MqttCodec.hpp"
 #include "SsdpParser.hpp"
 
+#include <boost/algorithm/string/case_conv.hpp>
+
 #include <array>
 #include <atomic>
 #include <cctype>
@@ -418,7 +420,9 @@ struct LanAgent::Impl {
     std::mutex              ack_mutex;
     std::condition_variable ack_cv;
     std::string             ack_sequence;
-    std::string             ack_result;
+    std::string             ack_result;   // lower-cased; H2C answers "FAIL"
+    std::string             ack_reason;
+    std::string             ack_err_code;
 
     std::atomic<uint64_t>   sequence{20000};
 
@@ -444,7 +448,9 @@ struct LanAgent::Impl {
                 if (j.contains("print") && j["print"].value("command", "") == "project_file") {
                     std::lock_guard<std::mutex> l(ack_mutex);
                     ack_sequence = j["print"].value("sequence_id", "");
-                    ack_result   = j["print"].value("result", "");
+                    ack_result   = boost::algorithm::to_lower_copy(j["print"].value("result", std::string()));
+                    ack_reason   = j["print"].value("reason", std::string());
+                    ack_err_code = j["print"].contains("err_code") ? j["print"]["err_code"].dump() : std::string();
                     ack_cv.notify_all();
                 }
             } catch (...) {}
@@ -642,7 +648,7 @@ std::string LanAgent::remote_file_name(const BBL::PrintParams &params)
         name = boost::filesystem::path(params.filename).stem().string();
     // Keep printer storage happy: no path separators or control characters.
     for (char &c : name)
-        if (c == '/' || c == '\\' || c == ':' || static_cast<unsigned char>(c) < 0x20) c = '_';
+        if (c == '/' || c == '\\' || c == ':' || c == ' ' || static_cast<unsigned char>(c) < 0x20) c = '_';
     if (name.empty()) name = "waschbaer_print";
     const std::string ext = ".3mf";
     if (name.size() < ext.size() || name.compare(name.size() - ext.size(), ext.size(), ext) != 0)
@@ -888,6 +894,8 @@ int LanAgent::send_project_file(const BBL::PrintParams &params, const std::strin
         std::lock_guard<std::mutex> l(p->ack_mutex);
         p->ack_sequence.clear();
         p->ack_result.clear();
+        p->ack_reason.clear();
+        p->ack_err_code.clear();
     }
     if (send_message_to_printer(params.dev_id, build_project_file_command(params, url, seq), 0, 0) != 0)
         return BAMBU_NETWORK_ERR_PRINT_LP_PUBLISH_MSG_FAILED;
@@ -901,8 +909,14 @@ int LanAgent::send_project_file(const BBL::PrintParams &params, const std::strin
             break;
         if (cancel_fn && cancel_fn()) return BAMBU_NETWORK_ERR_CANCELED;
     }
+    if (p->ack_sequence == seq)
+        BOOST_LOG_TRIVIAL(info) << "Waschbaer LAN: printer answered project_file: result=" << p->ack_result
+                                << " reason=" << p->ack_reason << " err_code=" << p->ack_err_code;
+    else
+        BOOST_LOG_TRIVIAL(warning) << "Waschbaer LAN: no answer to project_file within 10 s, assuming it was accepted";
     if (p->ack_sequence == seq && (p->ack_result == "fail" || p->ack_result == "failed")) {
-        BOOST_LOG_TRIVIAL(error) << "Waschbaer LAN: printer rejected the print command (is Developer Mode enabled?)";
+        BOOST_LOG_TRIVIAL(error) << "Waschbaer LAN: printer rejected the print command (reason " << p->ack_reason
+                                 << "; watch for an HMS code; without Developer Mode the printer refuses LAN prints)";
         return BAMBU_NETWORK_ERR_PRINT_LP_PUBLISH_MSG_FAILED;
     }
     if (update_fn) update_fn(BBL::PrintingStageFinished, 0, "");
