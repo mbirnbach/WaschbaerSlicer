@@ -76,6 +76,7 @@ private:
     struct Impl;
     std::unique_ptr<Impl> p;
 
+    int  verify_ftps(const BBL::PrintParams &params);
     int  upload_ftps(const BBL::PrintParams &params, const std::string &remote_path, BBL::OnUpdateStatusFn update_fn, BBL::WasCancelledFn cancel_fn);
     bool ensure_connected(const BBL::PrintParams &params, int timeout_s);
     int  send_project_file(const BBL::PrintParams &params, const std::string &url, BBL::OnUpdateStatusFn update_fn, BBL::WasCancelledFn cancel_fn);

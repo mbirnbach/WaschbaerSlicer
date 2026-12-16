@@ -215,6 +215,16 @@ static void integration(const std::string &cfg_dir)
     ret = agent.start_send_gcode_to_sdcard(p, nullptr, nullptr, nullptr);
     CHECK(ret == 0);
 
+    // "verify_job" (IP + access code dialog): FTPS login only, no file needed.
+    {
+        BBL::PrintParams v{};
+        v.dev_ip = "127.0.0.1"; v.username = "bblp"; v.password = "12345678";
+        v.project_name = "verify_job"; v.filename = "/nonexistent/verify.3mf";
+        CHECK(agent.start_send_gcode_to_sdcard(v, nullptr, nullptr, nullptr) == 0);
+        v.password = "wrong123";
+        CHECK(agent.start_send_gcode_to_sdcard(v, nullptr, nullptr, nullptr) == BAMBU_NETWORK_ERR_CONNECT_FAILED);
+    }
+
     // Cancel during upload.
     ret = agent.start_send_gcode_to_sdcard(p, nullptr, [] { return true; }, nullptr);
     CHECK(ret == BAMBU_NETWORK_ERR_CANCELED);
