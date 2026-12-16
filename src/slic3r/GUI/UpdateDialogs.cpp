@@ -35,7 +35,7 @@ static const std::string CONFIG_UPDATE_WIKI_URL("");
 // MsgUpdateSlic3r
 
 MsgUpdateSlic3r::MsgUpdateSlic3r(const Semver &ver_current, const Semver &ver_online)
-    : MsgDialog(nullptr, wxString::Format(_(L("%s Update")), SLIC3R_APP_FULL_NAME), _(L("A new version is available")))
+    : MsgDialog(nullptr, wxString::Format(_(L("%s Update")), SLIC3R_APP_UI_NAME), _(L("A new version is available")))
 {
     //TODO: for new dialog with updater
 	//const bool dev_version = ver_online.prerelease() != nullptr;
@@ -309,7 +309,7 @@ MsgUpdateForced::MsgUpdateForced(const std::vector<Update>& updates) :
 	if (changelog_textctrl)
 		content_sizer->Add(changelog_textctrl);
 
-	add_button(wxID_EXIT, false, wxString::Format(_L("Exit %s"), SLIC3R_APP_FULL_NAME));
+	add_button(wxID_EXIT, false, wxString::Format(_L("Exit %s"), SLIC3R_APP_UI_NAME));
 	for (auto ID : { wxID_EXIT, wxID_OK })
 		get_button(ID)->Bind(wxEVT_BUTTON, [this](const wxCommandEvent& evt) { EndModal(evt.GetId()); });
 
@@ -356,7 +356,7 @@ MsgDataIncompatible::MsgDataIncompatible(const std::unordered_map<std::string, w
 	//content_sizer->AddSpacer(2*VERT_SPACING);
 
 	//add_button(wxID_REPLACE, true, _L("Re-configure"));
-	//add_button(wxID_EXIT, false, wxString::Format(_L("Exit %s"), SLIC3R_APP_NAME));
+	//add_button(wxID_EXIT, false, wxString::Format(_L("Exit %s"), SLIC3R_APP_UI_NAME));
 
 	//for (auto ID : {wxID_EXIT, wxID_REPLACE})
 	//	get_button(ID)->Bind(wxEVT_BUTTON, [this](const wxCommandEvent& evt) { this->EndModal(evt.GetId()); });

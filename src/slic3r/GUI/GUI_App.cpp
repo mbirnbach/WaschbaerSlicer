@@ -498,7 +498,7 @@ private:
         void init(wxFont init_font)
         {
             // title
-            title = wxGetApp().is_editor() ? SLIC3R_APP_FULL_NAME : GCODEVIEWER_APP_NAME;
+            title = wxGetApp().is_editor() ? SLIC3R_APP_UI_NAME : wxString(GCODEVIEWER_APP_NAME);
 
             // dynamically get the version to display
             version = _L("V") + " " + GUI_App::format_display_version();
@@ -666,7 +666,7 @@ private:
         void init(wxFont init_font)
         {
             // title
-            title = wxGetApp().is_editor() ? SLIC3R_APP_FULL_NAME : GCODEVIEWER_APP_NAME;
+            title = wxGetApp().is_editor() ? SLIC3R_APP_UI_NAME : wxString(GCODEVIEWER_APP_NAME);
 
             // dynamically get the version to display
             auto version_text = GUI_App::format_display_version();
@@ -2784,7 +2784,7 @@ void GUI_App::init_app_config()
     SetAppName(SLIC3R_APP_KEY);
 //	SetAppName(SLIC3R_APP_KEY "-alpha");
 //  SetAppName(SLIC3R_APP_KEY "-beta");
-//	SetAppDisplayName(SLIC3R_APP_NAME);
+    SetAppDisplayName(SLIC3R_APP_UI_NAME); // macOS app menu: "About/Hide/Quit %s"
 
 	// Set the Slic3r data directory at the Slic3r XS module.
 	// Unix: ~/ .Slic3r
@@ -8042,7 +8042,7 @@ void  GUI_App::show_ip_address_enter_dialog_handler(wxCommandEvent& evt)
 //        Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent& evt) { if (get_mode() == comSimple) evt.Check(true); }, config_id_base + ConfigMenuModeSimple);
 //        Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent& evt) { if (get_mode() == comAdvanced) evt.Check(true); }, config_id_base + ConfigMenuModeAdvanced);
 //
-//        local_menu->AppendSubMenu(mode_menu, _L("Mode"), wxString::Format(_L("%s Mode"), SLIC3R_APP_NAME));
+//        local_menu->AppendSubMenu(mode_menu, _L("Mode"), wxString::Format(_L("%s Mode"), SLIC3R_APP_UI_NAME));
 //    }
 //    local_menu->AppendSeparator();
 //    local_menu->Append(config_id_base + ConfigMenuLanguage, _L("Language"));
@@ -8116,7 +8116,7 @@ void  GUI_App::show_ip_address_enter_dialog_handler(wxCommandEvent& evt)
 //                // the dialog needs to be destroyed before the call to switch_language()
 //                // or sometimes the application crashes into wxDialogBase() destructor
 //                // so we put it into an inner scope
-//                wxString title = is_editor() ? wxString(SLIC3R_APP_NAME) : wxString(GCODEVIEWER_APP_NAME);
+//                wxString title = is_editor() ? SLIC3R_APP_UI_NAME : wxString(GCODEVIEWER_APP_NAME);
 //                title += " - " + _L("Choose language");
 //                //wxMessageDialog dialog(nullptr,
 //                MessageDialog dialog(nullptr,
@@ -8457,7 +8457,7 @@ bool GUI_App::check_print_host_queue()
     //wxMessageDialog dialog(mainframe,
     MessageDialog dialog(mainframe,
         message,
-        wxString(SLIC3R_APP_NAME) + " - " + _(L("Ongoing uploads")),
+        SLIC3R_APP_UI_NAME + " - " + _(L("Ongoing uploads")),
         wxICON_QUESTION | wxYES_NO | wxNO_DEFAULT);
     if (dialog.ShowModal() == wxID_YES)
         return true;

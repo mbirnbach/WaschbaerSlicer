@@ -2,6 +2,8 @@
 #define _libslic3r_h_
 
 #include "libslic3r_version.h"
+// UI name as wxString (UTF-8 safe); only for code that already includes wx.
+#define SLIC3R_APP_UI_NAME wxString::FromUTF8(SLIC3R_APP_DISPLAY_NAME)
 #define SLIC3R_APP_FULL_NAME SLIC3R_APP_NAME
 #define GCODEVIEWER_APP_NAME SLIC3R_APP_NAME " G-code Viewer"
 #define GCODEVIEWER_APP_KEY  SLIC3R_APP_KEY "GcodeViewer"

@@ -51,8 +51,8 @@ namespace I18N {
 		if (s.Find("Bambu Studio") == wxNOT_FOUND && s.Find("BambuStudio") == wxNOT_FOUND)
 			return s;
 		wxString out = s;
-		out.Replace("Bambu Studio", SLIC3R_APP_NAME);
-		out.Replace("BambuStudio", SLIC3R_APP_NAME);
+		out.Replace("Bambu Studio", wxString::FromUTF8(SLIC3R_APP_DISPLAY_NAME));
+		out.Replace("BambuStudio", wxString::FromUTF8(SLIC3R_APP_DISPLAY_NAME));
 		return out;
 #else
 		return s;

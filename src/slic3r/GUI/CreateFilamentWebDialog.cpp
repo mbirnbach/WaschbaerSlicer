@@ -1139,7 +1139,7 @@ static void show_reserved_vendor_dialog(wxWindow *parent)
 {
     MessageDialog(parent,
         _L("\"Bambu\" or \"Generic\" can not be used as a Vendor for custom filaments."),
-        wxString(SLIC3R_APP_FULL_NAME) + " - " + _L("Info"), wxYES | wxYES_DEFAULT | wxCENTRE).ShowModal();
+        SLIC3R_APP_UI_NAME + " - " + _L("Info"), wxYES | wxYES_DEFAULT | wxCENTRE).ShowModal();
 }
 
 // Build filament_preset_name and user_filament_id from vendor/type/serial fields in j,
@@ -1165,7 +1165,7 @@ static bool build_and_validate_filament_name(wxWindow *parent, const json &j,
     if (vendor.empty() || serial.empty()) {
         MessageDialog(parent,
             _L("There may be escape characters in the vendor or serial input of filament. Please delete and re-enter."),
-            wxString(SLIC3R_APP_FULL_NAME) + " - " + _L("Info"), wxYES | wxYES_DEFAULT | wxCENTRE).ShowModal();
+            SLIC3R_APP_UI_NAME + " - " + _L("Info"), wxYES | wxYES_DEFAULT | wxCENTRE).ShowModal();
         return false;
     }
     if (boost::iequals(vendor, "Bambu") || boost::iequals(vendor, "Generic")) {
@@ -1182,7 +1182,7 @@ static bool build_and_validate_filament_name(wxWindow *parent, const json &j,
         wxString msg = wxString::Format(
             _L("The Filament name %s you created already exists. \nIf you continue, the new preset will be saved alongside the existing custom filaments and shown with its full name to distinguish it. Do you want to continue?"),
             wxString::FromUTF8(name));
-        MessageDialog dlg(parent, msg, wxString(SLIC3R_APP_FULL_NAME) + " - " + _L("Info"), wxYES_NO | wxYES_DEFAULT | wxCENTRE);
+        MessageDialog dlg(parent, msg, SLIC3R_APP_UI_NAME + " - " + _L("Info"), wxYES_NO | wxYES_DEFAULT | wxCENTRE);
         if (dlg.ShowModal() != wxID_YES)
             return false;
     }
@@ -1232,7 +1232,7 @@ static bool do_clone_filament_presets(wxWindow *parent, const json &j, const std
                 _L("Preset \"%s\" already exists. Overwrite?"),
                 wxString::FromUTF8(failures[0]));
             MessageDialog dlg(parent, msg,
-                wxString(SLIC3R_APP_FULL_NAME) + " - " + _L("Info"),
+                SLIC3R_APP_UI_NAME + " - " + _L("Info"),
                 wxYES_NO | wxYES_DEFAULT | wxCENTRE);
             if (dlg.ShowModal() == wxID_YES) {
                 ok = pb->filaments.clone_presets_for_filament(
