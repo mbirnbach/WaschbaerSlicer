@@ -1,6 +1,8 @@
 #import "WaschbaerPlayer.h"
 
 #import <CoreMedia/CoreMedia.h>
+#import <CoreVideo/CoreVideo.h>
+#import <ImageIO/ImageIO.h>
 
 #include <atomic>
 #include <chrono>
@@ -61,6 +63,15 @@ h264::Bytes to_length_prefixed(const h264::Bytes &in)
     return out;
 }
 
+// Live picture: show it as soon as it is decoded.
+void mark_live(CMSampleBufferRef sample, bool key)
+{
+    CFArrayRef             list = CMSampleBufferGetSampleAttachmentsArray(sample, true);
+    CFMutableDictionaryRef info = (CFMutableDictionaryRef) CFArrayGetValueAtIndex(list, 0);
+    CFDictionarySetValue(info, kCMSampleAttachmentKey_DisplayImmediately, kCFBooleanTrue);
+    if (!key) CFDictionarySetValue(info, kCMSampleAttachmentKey_NotSync, kCFBooleanTrue);
+}
+
 CMSampleBufferRef make_sample(const h264::AccessUnit &au, CMVideoFormatDescriptionRef format)
 {
     const h264::Bytes data = to_length_prefixed(au.data);
@@ -79,11 +90,48 @@ CMSampleBufferRef make_sample(const h264::AccessUnit &au, CMVideoFormatDescripti
     if (block) CFRelease(block);
     if (err != noErr) return nullptr;
 
-    // Live picture: show it as soon as it is decoded.
-    CFArrayRef             list = CMSampleBufferGetSampleAttachmentsArray(sample, true);
-    CFMutableDictionaryRef info = (CFMutableDictionaryRef) CFArrayGetValueAtIndex(list, 0);
-    CFDictionarySetValue(info, kCMSampleAttachmentKey_DisplayImmediately, kCFBooleanTrue);
-    if (!au.key) CFDictionarySetValue(info, kCMSampleAttachmentKey_NotSync, kCFBooleanTrue);
+    mark_live(sample, au.key);
+    return sample;
+}
+
+// A decoded picture that the display layer can show, from a whole JPEG file.
+CMSampleBufferRef make_jpeg_sample(const h264::AccessUnit &au)
+{
+    CFDataRef        data   = CFDataCreate(kCFAllocatorDefault, au.data.data(), CFIndex(au.data.size()));
+    CGImageSourceRef source = data ? CGImageSourceCreateWithData(data, nullptr) : nullptr;
+    CGImageRef       image  = source ? CGImageSourceCreateImageAtIndex(source, 0, nullptr) : nullptr;
+    if (source) CFRelease(source);
+    if (data) CFRelease(data);
+    if (!image) return nullptr;
+
+    const size_t  width = CGImageGetWidth(image), height = CGImageGetHeight(image);
+    NSDictionary *options = @{(id) kCVPixelBufferIOSurfacePropertiesKey: @{}, (id) kCVPixelBufferCGBitmapContextCompatibilityKey: @YES};
+    CVPixelBufferRef pixels = nullptr;
+    bool drawn = false;
+    if (CVPixelBufferCreate(kCFAllocatorDefault, width, height, kCVPixelFormatType_32BGRA, (CFDictionaryRef) options, &pixels) == kCVReturnSuccess) {
+        CVPixelBufferLockBaseAddress(pixels, 0);
+        CGColorSpaceRef space   = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+        CGContextRef    context = CGBitmapContextCreate(CVPixelBufferGetBaseAddress(pixels), width, height, 8, CVPixelBufferGetBytesPerRow(pixels), space,
+                                                        uint32_t(kCGImageAlphaNoneSkipFirst) | uint32_t(kCGBitmapByteOrder32Little));
+        if (context) {
+            CGContextDrawImage(context, CGRectMake(0, 0, width, height), image);
+            CGContextRelease(context);
+            drawn = true;
+        }
+        CGColorSpaceRelease(space);
+        CVPixelBufferUnlockBaseAddress(pixels, 0);
+    }
+    CGImageRelease(image);
+
+    CMSampleBufferRef           sample = nullptr;
+    CMVideoFormatDescriptionRef format = nullptr;
+    if (drawn && CMVideoFormatDescriptionCreateForImageBuffer(kCFAllocatorDefault, pixels, &format) == noErr) {
+        CMSampleTimingInfo timing = {kCMTimeInvalid, CMTimeMake(au.rtp_time, 90000), kCMTimeInvalid};
+        CMSampleBufferCreateReadyWithImageBuffer(kCFAllocatorDefault, pixels, format, &timing, &sample);
+    }
+    if (format) CFRelease(format);
+    if (pixels) CVPixelBufferRelease(pixels);
+    if (sample) mark_live(sample, true);
     return sample;
 }
 
@@ -121,7 +169,7 @@ CMSampleBufferRef make_sample(const h264::AccessUnit &au, CMVideoFormatDescripti
     CameraUrl target;
     const auto parsed = CameraTunnel::parse_url(url ? url : "", target);
     if (parsed != CameraTunnel::Ok) {
-        BOOST_LOG_TRIVIAL(warning) << "Waschbaer camera: this printer's camera connection is not supported yet, only RTSP over TLS";
+        BOOST_LOG_TRIVIAL(warning) << "Waschbaer camera: this printer's camera connection is not supported";
         return parsed;
     }
     return _tunnel.open(target);
@@ -187,7 +235,7 @@ CMSampleBufferRef make_sample(const h264::AccessUnit &au, CMVideoFormatDescripti
             }
             if (need_key && !au.key) continue;
             if (!_layer.readyForMoreMediaData) { need_key = true; continue; }
-            if (au.key) {
+            if (au.key && !_tunnel.jpeg()) {
                 h264::Bytes new_sps, new_pps;
                 if (!h264::leading_parameter_sets(au, new_sps, new_pps)) continue;
                 if (!format || new_sps != sps || new_pps != pps) {
@@ -199,17 +247,18 @@ CMSampleBufferRef make_sample(const h264::AccessUnit &au, CMVideoFormatDescripti
                     pps    = new_pps;
                 }
             }
-            CMSampleBufferRef sample = make_sample(au, format);
+            CMSampleBufferRef sample = _tunnel.jpeg() ? make_jpeg_sample(au) : make_sample(au, format);
             if (!sample) { need_key = true; continue; }
             need_key = false;
             [_layer enqueueSampleBuffer: sample];
             CFRelease(sample);
             if (++shown == 1) {
-                const CMVideoDimensions size = CMVideoFormatDescriptionGetDimensions(format);
+                const NSSize size = [self videoSize];
                 first.decode_ms = first.render_ms = now_ms();
-                first.width     = size.width;
-                first.height    = size.height;
-                BOOST_LOG_TRIVIAL(info) << "Waschbaer camera: first picture handed to the display, " << size.width << "x" << size.height;
+                first.codec     = _tunnel.jpeg() ? 1 : 0; // Bambu_VideoSubType
+                first.width     = int(size.width);
+                first.height    = int(size.height);
+                BOOST_LOG_TRIVIAL(info) << "Waschbaer camera: first picture handed to the display, " << first.width << "x" << first.height;
                 std::lock_guard<std::mutex> l(_callbacks);
                 if (_firstFrame) _firstFrame(_firstFrameContext, &first);
             }

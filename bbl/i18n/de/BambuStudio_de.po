@@ -13798,6 +13798,12 @@ msgstr "Der Player funktioniert nicht richtig. Bitte installieren Sie den System
 msgid "The player is not loaded, please click \"play\" button to retry."
 msgstr "Der Player ist nicht geladen. Bitte klicken Sie auf die Schaltfläche „Abspielen“, um es erneut zu versuchen."
 
+msgid "The printer's security key has changed, so the camera was not opened."
+msgstr "Der Sicherheitsschlüssel des Druckers hat sich geändert, deshalb wurde die Kamera nicht geöffnet."
+
+msgid "The camera of this printer is not supported yet."
+msgstr "Die Kamera dieses Druckers wird noch nicht unterstützt."
+
 msgid "Plugin library failed to load. Click here to view the solution."
 msgstr "Die Plugin-Bibliothek konnte nicht geladen werden. Klicken Sie hier, um die Lösung anzuzeigen."
 

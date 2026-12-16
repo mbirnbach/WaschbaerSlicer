@@ -1,6 +1,6 @@
 // Waschbaer Slicer: tests for the open camera tunnel.
 //
-// Always: H.264 depacketizer, SPS parsing, URL parsing, key check. No network.
+// Always: H.264 depacketizer, SPS and JPEG size, URL parsing, key check. No network.
 // With "<config dir> <url>": plays a real or fake printer stream for a few
 // seconds through the C interface. The url has the form that MediaPlayCtrl
 // builds; pass it as "-" to read it from stdin, so that the access code doesn't
@@ -143,14 +143,37 @@ static void test_url()
     CHECK(CameraTunnel::parse_url("bambu:///rtsps___bblp:12%2034@10.0.0.2/streaming/live/1?proto=rtsps&device=SN123&net_ver=1", u) == CameraTunnel::Ok);
     CHECK(u.user == "bblp" && u.password == "12 34" && u.host == "10.0.0.2" && u.port == 322 && u.path == "/streaming/live/1" && u.dev_id == "SN123");
     CHECK(CameraTunnel::parse_url("bambu:///rtsps___bblp:x@127.0.0.1:8322/a?device=S", u) == CameraTunnel::Ok && u.port == 8322);
+    CHECK(CameraTunnel::parse_url("bambu:///local/10.0.0.2.?port=6000&user=bblp&passwd=1%202&device=SN9&cli_id=x", u) == CameraTunnel::Ok);
+    CHECK(u.jpeg && u.host == "10.0.0.2" && u.port == 6000 && u.user == "bblp" && u.password == "1 2" && u.dev_id == "SN9");
     CHECK(CameraTunnel::parse_url("bambu:///local/10.0.0.2.?port=6000&user=bblp&passwd=x", u) == CameraTunnel::Unsupported);
+    CHECK(CameraTunnel::parse_url("bambu:///rtsps___bblp:x@10.0.0.2/a?device=S", u) == CameraTunnel::Ok && !u.jpeg && u.port == 322);
     CHECK(CameraTunnel::parse_url("bambu:///rtsps___bblp:x@10.0.0.2/streaming/live/1", u) == CameraTunnel::Unsupported); // no serial, no key check
     CHECK(CameraTunnel::parse_url("", u) == CameraTunnel::Unsupported);
 
     auto create = reinterpret_cast<decltype(BambuLib::Bambu_Create)>(camera_tunnel_function("Bambu_Create"));
     Bambu_Tunnel t = nullptr;
-    CHECK(create && create(&t, "bambu:///local/10.0.0.2.?port=6000") == -2 && !t);
+    // Files on the printer: same URL as its camera, but without play_start_ms.
+    CHECK(create && create(&t, "bambu:///local/10.0.0.2.?port=6000&user=bblp&passwd=x&device=S") == -2 && !t);
     CHECK(!camera_tunnel_function("Bambu_Unknown"));
+}
+
+static void test_jpeg()
+{
+    const Bytes m = jpeg::login_message("bblp", "12345678");
+    CHECK(m.size() == 80 && m[0] == 0x40 && m[1] == 0 && m[4] == 0 && m[5] == 0x30);
+    CHECK(std::string(m.begin() + 16, m.begin() + 21) == std::string("bblp\0", 5) && std::string(m.begin() + 48, m.begin() + 57) == std::string("12345678\0", 9));
+    CHECK(jpeg::login_message(std::string(99, 'a'), std::string(99, 'b')).size() == 80);
+
+    const uint8_t good[16] = {0x10, 0x20, 1}, huge[16] = {0, 0, 0, 0xff}, zero[16] = {};
+    CHECK(jpeg::payload_size(good) == 0x12010 && jpeg::payload_size(huge) == 0 && jpeg::payload_size(zero) == 0);
+
+    int w = 0, h = 0;
+    const Bytes file = {0xff, 0xd8, 0xff, 0xe0, 0, 4, 1, 2, 0xff, 0xc0, 0, 11, 8, 2, 0xd0, 5, 0, 1, 1, 0x11, 0};
+    CHECK(jpeg::parse_size(file.data(), file.size(), w, h) && w == 1280 && h == 720);
+    for (size_t n = 0; n < 17; ++n)
+        if (jpeg::parse_size(Bytes(file.begin(), file.begin() + n).data(), n, w, h)) ++g_failures;
+    const Bytes loop = {0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0};
+    CHECK(!jpeg::parse_size(loop.data(), loop.size(), w, h));
 }
 
 static void test_key_check()
@@ -196,7 +219,7 @@ static void play(const std::string &config_dir, const std::string &url)
             bytes += s.size;
         }
         std::cout << pictures << " pictures, " << keys << " key frames, " << bytes / 1024 << " KiB, first after " << first << " ms, last result " << r << "\n";
-        CHECK(pictures > 30 && keys > 0);
+        CHECK(keys > 0 && pictures > (info.sub_type == MJPG ? 1 : 30));
     } else {
         ++g_failures;
     }
@@ -211,6 +234,7 @@ int main(int argc, char **argv)
     test_depacketizer();
     test_sps();
     test_url();
+    test_jpeg();
     test_key_check();
     if (argc > 2) {
         std::string url = argv[2];

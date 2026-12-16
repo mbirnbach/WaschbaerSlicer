@@ -32,6 +32,8 @@ constexpr int    CONNECT_TIMEOUT_MS = 8000;
 constexpr int    REPLY_TIMEOUT_MS   = 8000;
 constexpr int    IDLE_TIMEOUT_MS    = 10000; // no video data for this long means the stream is dead
 constexpr int    CANCEL_POLL_MS     = 50;
+constexpr int    JPEG_TIMEOUT_MS    = 20000; // P1 and A1 send about one picture per second or less
+constexpr size_t MAX_JPEG           = 8 * 1024 * 1024;
 constexpr size_t MAX_HEADER         = 64 * 1024;
 constexpr size_t MAX_BODY           = 1024 * 1024;
 constexpr size_t MAX_QUEUED         = 90;    // pictures; beyond that skip ahead to the next key frame
@@ -158,8 +160,52 @@ bool parse_sdp(const std::string &sdp, Video &v)
 
 } // namespace
 
+// The port 6000 protocol: the client sends one login message, the printer then
+// sends pictures, each behind a 16 byte header. All numbers are little endian.
+namespace jpeg {
+
+h264::Bytes login_message(const std::string &user, const std::string &password)
+{
+    h264::Bytes m(80, 0);
+    m[0] = 0x40;                                            // size of what follows the header
+    m[5] = 0x30;                                            // 0x3000: login
+    std::copy_n(user.begin(), std::min<size_t>(user.size(), 32), m.begin() + 16);
+    std::copy_n(password.begin(), std::min<size_t>(password.size(), 32), m.begin() + 48);
+    return m;
+}
+
+size_t payload_size(const uint8_t *h)
+{
+    const size_t n = size_t(h[0]) | size_t(h[1]) << 8 | size_t(h[2]) << 16 | size_t(h[3]) << 24;
+    return n < 4 || n > MAX_JPEG ? 0 : n;
+}
+
+bool parse_size(const uint8_t *d, size_t size, int &width, int &height)
+{
+    if (size < 4 || d[0] != 0xff || d[1] != 0xd8) return false;
+    size_t pos = 2;
+    while (pos + 4 <= size) {
+        if (d[pos] != 0xff) return false;
+        const int marker = d[pos + 1];
+        if (marker == 0xff) { ++pos; continue; } // fill byte
+        if (marker == 0xd9 || marker == 0xda) return false;
+        const size_t len = size_t(d[pos + 2]) << 8 | d[pos + 3];
+        if (marker >= 0xc0 && marker <= 0xcf && marker != 0xc4 && marker != 0xc8 && marker != 0xcc) {
+            if (pos + 9 > size) return false;
+            height = d[pos + 5] << 8 | d[pos + 6];
+            width  = d[pos + 7] << 8 | d[pos + 8];
+            return width > 0 && height > 0;
+        }
+        if (len < 2) return false;
+        pos += 2 + len;
+    }
+    return false;
+}
+
+} // namespace jpeg
+
 // ---------------------------------------------------------------------------
-// Session: one RTSP connection, used only from CameraTunnel's own thread.
+// Session: one connection to the printer, used only from CameraTunnel's own thread.
 // Every network step runs the io_context until it is done, timed out or
 // cancelled, so the code below reads top to bottom.
 // ---------------------------------------------------------------------------
@@ -179,10 +225,14 @@ public:
     Result run()
     {
         Result r = connect();
-        if (r == Ok) r = start_stream();
-        if (r == Ok) {
-            r = stream();
-            teardown();
+        if (r == Ok && m_url.jpeg) {
+            r = jpeg_stream();
+        } else {
+            r = r == Ok ? start_stream() : r;
+            if (r == Ok) {
+                r = stream();
+                teardown();
+            }
         }
         boost::system::error_code ec;
         m_stream.lowest_layer().close(ec);
@@ -240,6 +290,53 @@ private:
             return KeyChanged;
         }
         return Ok;
+    }
+
+    Result jpeg_stream()
+    {
+        const h264::Bytes login = jpeg::login_message(m_url.user, m_url.password);
+        if (step(REPLY_TIMEOUT_MS, [&](auto cb) {
+                asio::async_write(m_stream, asio::buffer(login), [cb](const boost::system::error_code &ec, size_t) { cb(ec); });
+            }))
+            return ConnectFailed;
+        const auto start    = std::chrono::steady_clock::now();
+        bool       received = false;
+        while (true) {
+            const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(JPEG_TIMEOUT_MS);
+            size_t     size     = 0;
+            if (fill(jpeg::PICTURE_HEADER, deadline)) {
+                size = jpeg::payload_size(m_buf.data() + m_pos);
+                if (size == 0) {
+                    BOOST_LOG_TRIVIAL(warning) << "Waschbaer camera: unexpected data instead of a picture";
+                    return ProtocolError;
+                }
+            }
+            if (size == 0 || !fill(jpeg::PICTURE_HEADER + size, deadline)) {
+                if (m_owner.m_cancel) return StreamEnd;
+                BOOST_LOG_TRIVIAL(warning) << "Waschbaer camera: " << (received ? "stream ended" : "no picture received") << ": " << m_read_error.message();
+                // The printer gives no reason, it just hangs up after a wrong access code.
+                return received || m_read_error == asio::error::timed_out ? ConnectFailed : AccessDenied;
+            }
+            h264::AccessUnit picture;
+            const auto       begin = m_buf.begin() + m_pos + jpeg::PICTURE_HEADER;
+            picture.data.assign(begin, begin + size);
+            picture.key      = true;
+            picture.rtp_time = uint32_t(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count() * 90);
+            m_pos += jpeg::PICTURE_HEADER + size;
+            int width = 0, height = 0;
+            if (!jpeg::parse_size(picture.data.data(), size, width, height)) {
+                BOOST_LOG_TRIVIAL(warning) << "Waschbaer camera: skipped a picture that is no JPEG";
+                continue;
+            }
+            m_owner.set_size(width, height);
+            if (!received) {
+                received = true;
+                BOOST_LOG_TRIVIAL(info) << "Waschbaer camera: JPEG stream started";
+                std::lock_guard<std::mutex> l(m_owner.m_mutex);
+                m_owner.m_streaming = true;
+            }
+            m_owner.push(std::move(picture));
+        }
     }
 
     Result start_stream()
@@ -425,12 +522,12 @@ private:
                 m_pos = 0;
             }
             const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now()).count();
-            if (left <= 0) return false;
+            if (left <= 0) { m_read_error = asio::error::timed_out; return false; }
             size_t got = 0;
-            if (step(int(left), [&](auto cb) {
-                    m_stream.async_read_some(asio::buffer(m_chunk), [cb, &got](const boost::system::error_code &ec, size_t n) { got = n; cb(ec); });
-                }))
-                return false;
+            m_read_error = step(int(left), [&](auto cb) {
+                m_stream.async_read_some(asio::buffer(m_chunk), [cb, &got](const boost::system::error_code &ec, size_t n) { got = n; cb(ec); });
+            });
+            if (m_read_error) return false;
             m_buf.insert(m_buf.end(), m_chunk.begin(), m_chunk.begin() + got);
         }
         return true;
@@ -446,6 +543,7 @@ private:
     h264::Depacketizer        m_rtp;
     std::string               m_uri, m_aggregate, m_session, m_realm, m_nonce;
     Auth                      m_auth         = Auth::None;
+    boost::system::error_code m_read_error;
     int                       m_cseq         = 0;
     int                       m_channel      = 0;
     int                       m_payload_type = -1;
@@ -463,15 +561,34 @@ private:
 CameraTunnel::Result CameraTunnel::parse_url(const std::string &url, CameraUrl &out)
 {
     static const std::string prefix = "bambu:///rtsps___";
-    if (!starts_with(url, prefix)) return Unsupported;
+    static const std::string jpeg_prefix = "bambu:///local/";
     const size_t query = url.find('?');
+    auto param = [&url, query](const std::string &key) {
+        std::istringstream in(query == std::string::npos ? std::string() : url.substr(query + 1));
+        for (std::string p; std::getline(in, p, '&');)
+            if (starts_with(p, key + "=")) return percent_decode(p.substr(key.size() + 1));
+        return std::string();
+    };
+    out        = CameraUrl();
+    out.dev_id = param("device");
+    if (starts_with(url, jpeg_prefix)) {
+        out.jpeg = true;
+        out.host = url.substr(jpeg_prefix.size(), query == std::string::npos ? std::string::npos : query - jpeg_prefix.size());
+        if (!out.host.empty() && out.host.back() == '.') out.host.pop_back(); // MediaPlayCtrl adds a dot to the address
+        out.user       = param("user");
+        out.password   = param("passwd");
+        const int port = std::atoi(param("port").c_str());
+        if (port <= 0 || port > 65535) return Unsupported;
+        out.port = (unsigned short) port;
+        return out.host.empty() || out.dev_id.empty() ? Unsupported : Ok;
+    }
+    if (!starts_with(url, prefix)) return Unsupported;
     const std::string where = url.substr(prefix.size(), query == std::string::npos ? std::string::npos : query - prefix.size());
     const size_t slash = where.find('/');
     const std::string authority = where.substr(0, slash);
     const size_t at = authority.rfind('@'), colon = authority.find(':');
     if (slash == std::string::npos || at == std::string::npos || colon == std::string::npos || colon > at) return Unsupported;
 
-    out          = CameraUrl();
     out.user     = percent_decode(authority.substr(0, colon));
     out.password = percent_decode(authority.substr(colon + 1, at - colon - 1));
     out.host     = authority.substr(at + 1);
@@ -483,9 +600,6 @@ CameraTunnel::Result CameraTunnel::parse_url(const std::string &url, CameraUrl &
         out.port = (unsigned short) n;
         out.host.resize(port);
     }
-    std::istringstream params(query == std::string::npos ? std::string() : url.substr(query + 1));
-    for (std::string p; std::getline(params, p, '&');)
-        if (starts_with(p, "device=")) out.dev_id = percent_decode(p.substr(7));
     return out.host.empty() || out.dev_id.empty() ? Unsupported : Ok;
 }
 
@@ -494,6 +608,7 @@ CameraTunnel::Result CameraTunnel::open(const CameraUrl &url)
     close();
     m_cancel    = false;
     m_streaming = false;
+    m_jpeg      = url.jpeg;
     m_result    = WouldBlock;
     m_thread    = std::thread([this, url] {
         Result r = ConnectFailed;
@@ -508,7 +623,7 @@ CameraTunnel::Result CameraTunnel::open(const CameraUrl &url)
     });
     std::unique_lock<std::mutex> l(m_mutex);
     // The size is known from the session description, or else from the first key frame.
-    const bool settled = m_cond.wait_for(l, std::chrono::milliseconds(CONNECT_TIMEOUT_MS + REPLY_TIMEOUT_MS),
+    const bool settled = m_cond.wait_for(l, std::chrono::milliseconds(CONNECT_TIMEOUT_MS + (url.jpeg ? JPEG_TIMEOUT_MS : REPLY_TIMEOUT_MS)),
                                          [this] { return (m_streaming && m_width > 0) || m_result != WouldBlock; });
     if (settled) return m_result == WouldBlock ? Ok : m_result;
     l.unlock();
@@ -543,7 +658,7 @@ CameraTunnel::Result CameraTunnel::read(h264::AccessUnit &out, int wait_ms)
 
 void CameraTunnel::push(h264::AccessUnit &&au)
 {
-    if (au.key) {
+    if (au.key && !m_jpeg) {
         // A key frame starts with its SPS and PPS; the size can change when the camera is switched.
         h264::Bytes sps, pps;
         if (h264::leading_parameter_sets(au, sps, pps)) update_parameter_sets(sps, pps);
@@ -562,18 +677,30 @@ void CameraTunnel::push(h264::AccessUnit &&au)
 void CameraTunnel::update_parameter_sets(const h264::Bytes &sps, const h264::Bytes &pps)
 {
     if (sps.empty() || pps.empty()) return;
-    std::lock_guard<std::mutex> l(m_mutex);
-    if (sps == m_sps && pps == m_pps) return;
+    {
+        std::lock_guard<std::mutex> l(m_mutex);
+        if (sps == m_sps && pps == m_pps) return;
+    }
     int w = 0, h = 0;
     if (!h264::parse_sps_size(sps, w, h)) {
         BOOST_LOG_TRIVIAL(warning) << "Waschbaer camera: can't read the picture size";
         return;
     }
-    if (w != m_width || h != m_height) BOOST_LOG_TRIVIAL(info) << "Waschbaer camera: picture size " << w << "x" << h;
-    m_sps    = sps;
-    m_pps    = pps;
-    m_width  = w;
-    m_height = h;
+    {
+        std::lock_guard<std::mutex> l(m_mutex);
+        m_sps = sps;
+        m_pps = pps;
+    }
+    set_size(w, h);
+}
+
+void CameraTunnel::set_size(int width, int height)
+{
+    std::lock_guard<std::mutex> l(m_mutex);
+    if (width == m_width && height == m_height) return;
+    BOOST_LOG_TRIVIAL(info) << "Waschbaer camera: picture size " << width << "x" << height;
+    m_width  = width;
+    m_height = height;
     m_cond.notify_all();
 }
 
@@ -612,10 +739,11 @@ int tunnel_create(Bambu_Tunnel *tunnel, char const *path)
 {
     if (!tunnel || !path) return -1;
     auto h = std::make_unique<TunnelHandle>();
-    if (CameraTunnel::parse_url(path, h->url) != CameraTunnel::Ok) {
-        // Port 6000 (P1/A1 camera, files on the printer) and cloud streams. Same
-        // code as without BambuSource.
-        BOOST_LOG_TRIVIAL(warning) << "Waschbaer camera: this kind of connection is not supported yet, only RTSP over TLS";
+    // Browsing the printer's files goes through port 6000 too, with the same URL.
+    // Only MediaPlayCtrl adds play_start_ms, so this is how to tell the camera apart.
+    if (CameraTunnel::parse_url(path, h->url) != CameraTunnel::Ok || (h->url.jpeg && !std::strstr(path, "play_start_ms="))) {
+        // Files on the printer and cloud streams. Same code as without BambuSource.
+        BOOST_LOG_TRIVIAL(warning) << "Waschbaer camera: this kind of connection is not supported, only the camera";
         return -2;
     }
     *tunnel = h.release();
@@ -637,16 +765,19 @@ int tunnel_stream_info(Bambu_Tunnel t, int index, Bambu_StreamInfo *info)
     h264::Bytes sps, pps;
     h->tunnel.parameter_sets(sps, pps);
     h->format.clear();
-    for (const h264::Bytes *nal : {&sps, &pps}) {
-        h->format.insert(h->format.end(), {0, 0, 0, 1});
-        h->format.insert(h->format.end(), nal->begin(), nal->end());
+    const bool jpeg = h->tunnel.jpeg();
+    if (!jpeg) {
+        for (const h264::Bytes *nal : {&sps, &pps}) {
+            h->format.insert(h->format.end(), {0, 0, 0, 1});
+            h->format.insert(h->format.end(), nal->begin(), nal->end());
+        }
     }
     *info                         = Bambu_StreamInfo();
     info->type                    = VIDE;
-    info->sub_type                = AVC1;
+    info->sub_type                = jpeg ? MJPG : AVC1;
     info->format.video.frame_rate = h->tunnel.frame_rate();
     h->tunnel.video_size(info->format.video.width, info->format.video.height);
-    info->format_type             = video_avc_byte_stream;
+    info->format_type             = jpeg ? video_jpeg : video_avc_byte_stream;
     info->format_size             = int(h->format.size());
     info->format_buffer           = h->format.data();
     return Bambu_success;
