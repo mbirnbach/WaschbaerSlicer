@@ -10,6 +10,7 @@
 #include "libslic3r/Utils.hpp"
 #include "slic3r/Utils/BBLUtil.hpp"
 #include "NetworkAgent.hpp"
+#include "WaschbaerLan/LanAgentExports.hpp"
 
 #include "slic3r/Utils/FileTransferUtils.hpp"
 #include "slic3r/Utils/CertificateVerify.hpp"
@@ -215,11 +216,12 @@ std::string NetworkAgent::get_libpath_in_current_directory(std::string library_n
 int NetworkAgent::initialize_network_module(bool using_backup, bool validate_cert)
 {
 #if WASCHBAER_OFFLINE
-    // Waschbaer: never load Bambu's closed networking plugin. LAN printing will be
-    // provided by an open in-tree agent (phase 2).
-    BOOST_LOG_TRIVIAL(info) << "Waschbaer offline build: closed network plugin disabled";
-    return -1;
-#endif
+    // Waschbaer: never load Bambu's closed networking plugin. The function table
+    // below is bound to the open in-tree LAN agent instead (see get_network_function).
+    (void)using_backup;
+    (void)validate_cert;
+    BOOST_LOG_TRIVIAL(info) << "Waschbaer offline build: using open LAN agent, closed network plugin disabled";
+#else
     //int ret = -1;
     std::string library;
     std::string data_dir_str = data_dir();
@@ -311,6 +313,7 @@ int NetworkAgent::initialize_network_module(bool using_backup, bool validate_cer
 
     // load file transfer interface
     InitFTModule(networking_module);
+#endif // WASCHBAER_OFFLINE
 
     //load the functions
     check_debug_consistent_ptr        =  reinterpret_cast<func_check_debug_consistent>(get_network_function("bambu_network_check_debug_consistent"));
@@ -647,6 +650,13 @@ void* NetworkAgent::get_bambu_source_entry()
 void* NetworkAgent::get_network_function(const char* name)
 {
     void* function = nullptr;
+
+#if WASCHBAER_OFFLINE
+    function = Slic3r::Waschbaer::lan_agent_function(name);
+    if (!function)
+        BOOST_LOG_TRIVIAL(trace) << boost::format("Waschbaer LAN agent: %1% not provided (cloud only)") % name;
+    return function;
+#endif
 
     if (!networking_module)
         return function;

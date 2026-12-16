@@ -1,0 +1,5 @@
+listener 8883 127.0.0.1
+certfile @W@/cert.pem
+keyfile @W@/key.pem
+password_file @W@/passwd
+allow_anonymous false

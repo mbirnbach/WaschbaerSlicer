@@ -234,7 +234,12 @@ void PrintJob::process()
     if (this->connection_type == "lan" && m_print_type == "from_normal") {
         bool emmc_ok = false;
         bool ftp_ok = false;
+#if WASCHBAER_OFFLINE
+        // Waschbaer: the eMMC tunnel lives in the closed plugin; verify access over FTPS only.
+        if (false) {
+#else
         if (could_emmc_print) {
+#endif
             std::string devIP = m_dev_ip;
             std::string accessCode = m_access_code;
             std::string url = "bambu:///local/" + devIP + "?port=6000&user=" + "bblp" + "&passwd=" + accessCode;

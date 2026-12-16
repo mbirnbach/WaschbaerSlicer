@@ -4880,6 +4880,9 @@ void MachineObject::parse_new_info(json print)
         is_support_upgrade_kit = get_flag_bits(fun, 14);
         is_support_internal_timelapse = get_flag_bits(fun, 28);
         is_support_brtc = get_flag_bits(fun, 31);
+#if WASCHBAER_OFFLINE
+        is_support_brtc = false; // Waschbaer: tunnel transport is in the closed plugin, use FTPS
+#endif
         m_support_mqtt_bet_ctrl = get_flag_bits(fun, 39);
         DevCalib::ParseSupportNewAutoCalib(get_flag_bits(fun, 40), m_calib);
         m_fan->SetSupportCoolingFilter(get_flag_bits(fun, 46));
@@ -4899,6 +4902,9 @@ void MachineObject::parse_new_info(json print)
     // fun2 may have infinite length, use get_flag_bits_no_border
     if (!fun2.empty()) {
         is_support_print_with_emmc = get_flag_bits_no_border(fun2, 0) == 1;
+#if WASCHBAER_OFFLINE
+        is_support_print_with_emmc = false; // Waschbaer: eMMC printing needs the closed tunnel
+#endif
         is_support_pa_mode = (get_flag_bits_no_border(fun2, 3) == 1);
         is_support_update_remain_hide_display = (get_flag_bits_no_border(fun2, 6) == 1);
         is_support_remote_dry = (get_flag_bits_no_border(fun2, 5) == 1);

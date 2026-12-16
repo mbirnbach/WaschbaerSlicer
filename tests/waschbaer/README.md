@@ -1,0 +1,33 @@
+# LAN agent tests
+
+`test_lan_agent.cpp` covers the open LAN agent in `src/slic3r/Utils/WaschbaerLan/`.
+
+The unit part needs no network: MQTT packet codec, SSDP parsing, and the print command JSON.
+
+The integration part runs the real agent against local stand-ins for a printer:
+
+- mosquitto with TLS on 127.0.0.1:8883, user `bblp`, password `12345678`
+- vsftpd with implicit FTPS on 127.0.0.1:990
+- `fake_printer.sh`, which answers `pushall` and `project_file` for serial `SN123`
+
+It checks a wrong access code, connect and key pinning, status reports, a full upload plus print command with the printer's acknowledgement, cancel, SSDP discovery and a changed printer key.
+
+```sh
+# Ubuntu: apt install g++ libboost-dev libboost-log-dev libboost-filesystem-dev libssl-dev \
+#                     libcurl4-openssl-dev nlohmann-json3-dev mosquitto mosquitto-clients vsftpd
+mkdir -p /tmp/wb-inc/libslic3r && echo '#define SLIC3R_VERSION "02.09.02.50"' > /tmp/wb-inc/libslic3r/libslic3r_version.h
+g++ -std=c++17 -DBOOST_LOG_DYN_LINK -Isrc -I/tmp/wb-inc tests/waschbaer/test_lan_agent.cpp \
+    src/slic3r/Utils/WaschbaerLan/{MqttCodec,SsdpParser,LanAgent}.cpp -o /tmp/test_lan_agent \
+    -lboost_log -lboost_filesystem -lboost_thread -lpthread -lssl -lcrypto -lcurl
+
+/tmp/test_lan_agent                                   # unit tests only
+
+sudo tests/waschbaer/setup_itest.sh                   # start broker, FTPS server, fake printer
+WASCHBAER_ITEST=1 WASCHBAER_ITEST_FTPROOT=/tmp/waschbaer_itest/ftproot /tmp/test_lan_agent /tmp/waschbaer_itest/cfg
+
+# key change must be refused: restart the broker with the second key, then
+sudo pkill -f 'mosquitto -c' && mosquitto -c /tmp/waschbaer_itest/mosq_otherkey.conf &
+WASCHBAER_ITEST=mismatch /tmp/test_lan_agent /tmp/waschbaer_itest/cfg
+```
+
+These don't prove compatibility with real printers. See `doc/waschbaer/LAN_MODE.md` for the hardware checklist.
