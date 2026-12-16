@@ -15,7 +15,7 @@ It checks a wrong access code, connect and key pinning, status reports, a full u
 ```sh
 # Ubuntu: apt install g++ libboost-dev libboost-log-dev libboost-filesystem-dev libssl-dev \
 #                     libcurl4-openssl-dev nlohmann-json3-dev mosquitto mosquitto-clients vsftpd
-mkdir -p /tmp/wb-inc/libslic3r && echo '#define SLIC3R_VERSION "02.09.02.50"' > /tmp/wb-inc/libslic3r/libslic3r_version.h
+mkdir -p /tmp/wb-inc && echo '#define SLIC3R_VERSION "02.09.02.50"' > /tmp/wb-inc/libslic3r_version.h
 g++ -std=c++17 -DBOOST_LOG_DYN_LINK -Isrc -I/tmp/wb-inc tests/waschbaer/test_lan_agent.cpp \
     src/slic3r/Utils/WaschbaerLan/{MqttCodec,SsdpParser,LanAgent}.cpp -o /tmp/test_lan_agent \
     -lboost_log -lboost_filesystem -lboost_thread -lpthread -lssl -lcrypto -lcurl
