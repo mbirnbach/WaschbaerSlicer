@@ -2428,6 +2428,12 @@ void GUI_App::init_networking_callbacks()
                             } else if (state == ConnectStatus::ConnectStatusFailed) {
                                 m_device_manager->erase_local_machine(obj->get_dev_id());
                                 m_device_manager->set_selected_machine("");
+#if WASCHBAER_OFFLINE
+                                // A printer that is off or briefly unreachable should still be
+                                // reconnected on the next start; only a wrong access code forgets it.
+                                if (msg != "5")
+                                    m_device_manager->record_user_last_machine(dev_id);
+#endif
                                 wxString text;
                                 if (msg == "5") {
                                     obj->set_access_code("");
