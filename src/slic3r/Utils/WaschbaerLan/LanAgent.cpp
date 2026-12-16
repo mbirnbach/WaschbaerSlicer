@@ -200,10 +200,25 @@ public:
         arm_timeout(CONNECT_TIMEOUT_S, "timeout");
         m_stream.lowest_layer().async_connect(tcp::endpoint(addr, MQTT_PORT), [this, self](const boost::system::error_code &ec) {
             if (m_closed) return;
-            if (ec) { fail("tcp_connect"); return; }
+            if (ec) {
+                BOOST_LOG_TRIVIAL(warning) << "Waschbaer LAN: TCP connect to port " << MQTT_PORT << " failed: " << ec.value() << " " << ec.message();
+#ifdef __APPLE__
+                // macOS "Local Network" privacy blocks show up as EHOSTUNREACH with nothing sent.
+                if (ec == asio::error::host_unreachable) {
+                    fail("tcp_connect: " + ec.message() + ". Check System Settings > Privacy & Security > Local Network");
+                    return;
+                }
+#endif
+                fail("tcp_connect: " + ec.message());
+                return;
+            }
             m_stream.async_handshake(ssl::stream_base::client, [this, self](const boost::system::error_code &ec) {
                 if (m_closed) return;
-                if (ec) { fail("tls_handshake"); return; }
+                if (ec) {
+                    BOOST_LOG_TRIVIAL(warning) << "Waschbaer LAN: TLS handshake failed: " << ec.message();
+                    fail("tls_handshake: " + ec.message());
+                    return;
+                }
                 if (!check_pin()) { fail("cert_changed"); return; }
                 write(mqtt::encode_connect(random_client_id(), m_user, m_pass, KEEPALIVE_S));
                 read_loop();
