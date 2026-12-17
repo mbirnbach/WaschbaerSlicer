@@ -2428,6 +2428,12 @@ void GUI_App::init_networking_callbacks()
                             } else if (state == ConnectStatus::ConnectStatusFailed) {
                                 m_device_manager->erase_local_machine(obj->get_dev_id());
                                 m_device_manager->set_selected_machine("");
+#if WASCHBAER_OFFLINE
+                                // A printer that is off or briefly unreachable should still be
+                                // reconnected on the next start; only a wrong access code forgets it.
+                                if (msg != "5")
+                                    m_device_manager->record_user_last_machine(dev_id);
+#endif
                                 wxString text;
                                 if (msg == "5") {
                                     obj->set_access_code("");
@@ -4119,8 +4125,14 @@ __retry:
         BOOST_LOG_TRIVIAL(info) << "load dll ok";
         if (check_networking_version()) {
             BOOST_LOG_TRIVIAL(info) << "compatibility version";
+#if WASCHBAER_OFFLINE
+            // Waschbaer: the open LAN agent needs no BambuSource module.
+            create_network_agent = true;
+            if (false) {
+#else
             auto bambu_source = Slic3r::NetworkAgent::get_bambu_source_entry();
             if (!bambu_source) {
+#endif
                 BOOST_LOG_TRIVIAL(info) << "can not get bambu source module!";
                 m_networking_compatible = false;
                 if (app_config->get("installed_networking") == "1") {

@@ -753,6 +753,14 @@ set(SLIC3R_GUI_SOURCES
     Utils/PrintHost.cpp
     Utils/NetworkAgent.cpp
     Utils/NetworkAgent.hpp
+    Utils/WaschbaerLan/LanAgent.cpp
+    Utils/WaschbaerLan/LanAgent.hpp
+    Utils/WaschbaerLan/LanAgentExports.cpp
+    Utils/WaschbaerLan/LanAgentExports.hpp
+    Utils/WaschbaerLan/MqttCodec.cpp
+    Utils/WaschbaerLan/MqttCodec.hpp
+    Utils/WaschbaerLan/SsdpParser.cpp
+    Utils/WaschbaerLan/SsdpParser.hpp
     Utils/MKS.hpp
     Utils/MKS.cpp
     Utils/CpuMemory.cpp
