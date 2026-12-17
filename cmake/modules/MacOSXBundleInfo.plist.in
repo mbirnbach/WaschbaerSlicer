@@ -11,13 +11,17 @@
   <key>CFBundleIconFile</key>
   <string>${MACOSX_BUNDLE_ICON_FILE}</string>
   <key>CFBundleIdentifier</key>
-  <string>com.bambulab.bambu-studio</string>
+  <string>io.github.mbirnbach.waschbaerslicer</string>
   <key>CFBundleInfoDictionaryVersion</key>
   <string>6.0</string>
   <key>CFBundleLongVersionString</key>
   <string>${MACOSX_BUNDLE_LONG_VERSION_STRING}</string>
   <key>CFBundleName</key>
   <string>${MACOSX_BUNDLE_BUNDLE_NAME}</string>
+  <key>CFBundleDisplayName</key>
+  <string>${MACOSX_BUNDLE_BUNDLE_NAME}</string>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>Waschbaer Slicer talks to your 3D printers on the local network (discovery, status and sending prints). It does not contact any cloud service.</string>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>
@@ -35,10 +39,11 @@
   <array>
     <dict>
       <key>CFBundleURLName</key>
-      <string>bambustudioopen url</string>
+      <string>waschbaerslicer url</string>
       <key>CFBundleURLSchemes</key>
       <array>
-        <string>bambustudioopen</string>
+        <!-- Own scheme: registering bambustudioopen would fight Bambu Studio for the links -->
+        <string>waschbaerslicer</string>
       </array>
     </dict>
   </array>
@@ -134,7 +139,7 @@
 	<array>
 		<dict>
 			<key>UTTypeIdentifier</key>
-			<string>com.bambulab.3mf</string>
+			<string>io.github.mbirnbach.waschbaerslicer.3mf</string>
 			<key>UTTypeDescription</key>
 			<string>3MF Model</string>
 			<key>UTTypeConformsTo</key>
@@ -151,7 +156,7 @@
 		</dict>
 		<dict>
 			<key>UTTypeIdentifier</key>
-			<string>com.bambulab.step</string>
+			<string>io.github.mbirnbach.waschbaerslicer.step</string>
 			<key>UTTypeDescription</key>
 			<string>STEP Model</string>
 			<key>UTTypeConformsTo</key>
@@ -169,7 +174,7 @@
 		</dict>
 		<dict>
 			<key>UTTypeIdentifier</key>
-			<string>com.bambulab.amf</string>
+			<string>io.github.mbirnbach.waschbaerslicer.amf</string>
 			<key>UTTypeDescription</key>
 			<string>AMF Model</string>
 			<key>UTTypeConformsTo</key>
@@ -186,7 +191,7 @@
 		</dict>
 		<dict>
 			<key>UTTypeIdentifier</key>
-			<string>com.bambulab.oltp</string>
+			<string>io.github.mbirnbach.waschbaerslicer.oltp</string>
 			<key>UTTypeDescription</key>
 			<string>OLTP Model</string>
 			<key>UTTypeConformsTo</key>
@@ -203,7 +208,7 @@
 		</dict>
 		<dict>
 			<key>UTTypeIdentifier</key>
-			<string>com.bambulab.gltf</string>
+			<string>io.github.mbirnbach.waschbaerslicer.gltf</string>
 			<key>UTTypeDescription</key>
 			<string>glTF Model</string>
 			<key>UTTypeConformsTo</key>
@@ -220,7 +225,7 @@
 		</dict>
 		<dict>
 			<key>UTTypeIdentifier</key>
-			<string>com.bambulab.glb</string>
+			<string>io.github.mbirnbach.waschbaerslicer.glb</string>
 			<key>UTTypeDescription</key>
 			<string>glTF Binary Model</string>
 			<key>UTTypeConformsTo</key>
@@ -237,7 +242,7 @@
 		</dict>
 		<dict>
 			<key>UTTypeIdentifier</key>
-			<string>com.bambulab.fbx</string>
+			<string>io.github.mbirnbach.waschbaerslicer.fbx</string>
 			<key>UTTypeDescription</key>
 			<string>FBX Model</string>
 			<key>UTTypeConformsTo</key>

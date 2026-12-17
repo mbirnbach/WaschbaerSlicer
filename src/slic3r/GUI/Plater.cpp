@@ -10658,7 +10658,7 @@ public:
                     suggested_project_name = output_file.empty() ? _L("Untitled") : from_u8(output_file.stem().string());
                 }
                 res = MessageDialog(mainframe, reason + "\n" + format_wxstr(_L("Do you want to save changes to \"%1%\"?"), suggested_project_name),
-                                    wxString(SLIC3R_APP_FULL_NAME), wxYES_NO | wxCANCEL).ShowModal();
+                                    SLIC3R_APP_UI_NAME, wxYES_NO | wxCANCEL).ShowModal();
                 if (res == wxID_YES)
                     if (!mainframe->save_project_as(project_name))
                         res = wxID_CANCEL;
@@ -11790,7 +11790,7 @@ Plater::priv::priv(Plater *q, MainFrame *main_frame)
             if (Slic3r::has_restore_data(last_backup, originfile)) {
                 BOOST_LOG_TRIVIAL(info) << "test101: Restoring project from: " << PathSanitizer::sanitize(last_backup);
                 auto log_string = _L("It seems that you have projects that were not closed properly. Would you like to restore your last unsaved project?\nIf you have a currently opened project and click \"Restore\", the current project will be closed.");
-                MessageDialog dlg(this->q, log_string, wxString(SLIC3R_APP_FULL_NAME) + " - " + _L("Restore"), wxYES_NO | wxYES_DEFAULT | wxCENTRE);
+                MessageDialog dlg(this->q, log_string, SLIC3R_APP_UI_NAME + " - " + _L("Restore"), wxYES_NO | wxYES_DEFAULT | wxCENTRE);
                 dlg.SetButtonLabel(wxID_YES, _L("Restore"));
                 dlg.SetButtonLabel(wxID_NO, _L("Cancel"));
                 auto result = dlg.ShowModal();
@@ -27455,7 +27455,7 @@ void Plater::reset(bool apply_presets_change) { p->reset(apply_presets_change); 
 void Plater::reset_with_confirm()
 {
     if (p->model.objects.empty() || MessageDialog(static_cast<wxWindow *>(this), _L("All objects will be removed, continue?"),
-                                                  wxString(SLIC3R_APP_FULL_NAME) + " - " + _L("Delete all"), wxYES_NO | wxCANCEL | wxYES_DEFAULT | wxCENTRE)
+                                                  SLIC3R_APP_UI_NAME + " - " + _L("Delete all"), wxYES_NO | wxCANCEL | wxYES_DEFAULT | wxCENTRE)
                                             .ShowModal() == wxID_YES) {
         reset();
         // BBS: jump to plater panel
@@ -27487,7 +27487,7 @@ int GUI::Plater::close_with_confirm(std::function<bool(bool)> second_check, bool
     long style = wxYES_NO | wxYES_DEFAULT | wxCENTRE;
     if (allow_cancel) style |= wxCANCEL;
     MessageDialog dlg(static_cast<wxWindow*>(this), _L("The current project has unsaved changes, save it before continue?"),
-        wxString(SLIC3R_APP_FULL_NAME) + " - " + _L("Save"), style);
+        SLIC3R_APP_UI_NAME + " - " + _L("Save"), style);
     dlg.show_dsa_button(_L("Remember my choice."));
     auto choice = wxGetApp().app_config->get("save_project_choise");
     auto result = choice.empty() ? dlg.ShowModal() : choice == "yes" ? wxID_YES : wxID_NO;

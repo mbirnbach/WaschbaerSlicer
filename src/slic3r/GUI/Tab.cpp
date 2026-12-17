@@ -8059,7 +8059,7 @@ void Tab::delete_preset()
             }
 
             DeleteConfirmDialog
-                dlg(parent(), wxString(SLIC3R_APP_FULL_NAME) + " - " + _L("Delete"),
+                dlg(parent(), SLIC3R_APP_UI_NAME + " - " + _L("Delete"),
                     wxString::Format(_L("%d Filament Preset and %d Process Preset is attached to this printer. Those presets would be deleted if the printer is deleted."),
                                      filament_preset_num, process_preset_num));
             int res = dlg.ShowModal();

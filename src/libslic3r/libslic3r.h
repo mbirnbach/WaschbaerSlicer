@@ -2,10 +2,12 @@
 #define _libslic3r_h_
 
 #include "libslic3r_version.h"
-#define SLIC3R_APP_FULL_NAME "Bambu Studio"
-#define GCODEVIEWER_APP_NAME "BambuStudio G-code Viewer"
-#define GCODEVIEWER_APP_KEY  "BambuStudioGcodeViewer"
-#define GCODEVIEWER_BUILD_ID std::string("BambuStudio G-code Viewer-") + std::string(SLIC3R_VERSION) + std::string("-RC")
+// UI name as wxString (UTF-8 safe); only for code that already includes wx.
+#define SLIC3R_APP_UI_NAME wxString::FromUTF8(SLIC3R_APP_DISPLAY_NAME)
+#define SLIC3R_APP_FULL_NAME SLIC3R_APP_NAME
+#define GCODEVIEWER_APP_NAME SLIC3R_APP_NAME " G-code Viewer"
+#define GCODEVIEWER_APP_KEY  SLIC3R_APP_KEY "GcodeViewer"
+#define GCODEVIEWER_BUILD_ID std::string(SLIC3R_APP_NAME " G-code Viewer-") + std::string(SLIC3R_VERSION) + std::string("-RC")
 
 // this needs to be included early for MSVC (listing it in Build.PL is not enough)
 #include <memory>

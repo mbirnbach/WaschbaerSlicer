@@ -542,7 +542,7 @@ static void remove_both(std::vector<std::string> &l, std::vector<std::string> &r
 bool UserPresetsDialog::delete_confirm(int collection, int preset_num)
 {
     wxString types[] = {_L("Printer"), _L("Filament"), _L("Process")};
-    DeleteConfirmDialog dlg(this, wxString(SLIC3R_APP_FULL_NAME) + " - " + _L("Delete"),
+    DeleteConfirmDialog dlg(this, SLIC3R_APP_UI_NAME + " - " + _L("Delete"),
                             wxString::Format(_L("%d %s Preset will be deleted."), preset_num, types[collection % 3]));
     int res = dlg.ShowModal();
     return res == wxID_OK;
@@ -551,7 +551,7 @@ bool UserPresetsDialog::delete_confirm(int collection, int preset_num)
 bool UserPresetsDialog::delete_confirm(int collection, int filament_preset_num, int print_preset_num)
 {
     DeleteConfirmDialog
-        dlg(this, wxString(SLIC3R_APP_FULL_NAME) + " - " + _L("Delete"),
+        dlg(this, SLIC3R_APP_UI_NAME + " - " + _L("Delete"),
             wxString::Format(_L("%d Filament Preset and %d Process Preset is attached to this printer. Those presets would be deleted if the printer is deleted."),
                              filament_preset_num, print_preset_num));
     int res = dlg.ShowModal();

@@ -37,26 +37,45 @@
 #include <wx/intl.h>
 #include <wx/version.h>
 
+#include "libslic3r_version.h"
+
 namespace Slic3r { namespace GUI { 
 
 namespace I18N {
-	inline wxString translate(const char         *s) { return wxGetTranslation(wxString(s, wxConvUTF8)); }
-	inline wxString translate(const wchar_t      *s) { return wxGetTranslation(s); }
-	inline wxString translate(const std::string  &s) { return wxGetTranslation(wxString(s.c_str(), wxConvUTF8)); }
-	inline wxString translate(const std::wstring &s) { return wxGetTranslation(s.c_str()); }
-	inline wxString translate(const wxString     &s) { return wxGetTranslation(s); }
 
-	inline wxString translate(const char         *s, const char 	    *plural, unsigned int n) { return wxGetTranslation(wxString(s, wxConvUTF8), wxString(plural, wxConvUTF8), n); }
-	inline wxString translate(const wchar_t      *s, const wchar_t	    *plural, unsigned int n) { return wxGetTranslation(s, plural, n); }
-	inline wxString translate(const std::string  &s, const std::string  &plural, unsigned int n) { return wxGetTranslation(wxString(s.c_str(), wxConvUTF8), wxString(plural.c_str(), wxConvUTF8), n); }
-	inline wxString translate(const std::wstring &s, const std::wstring &plural, unsigned int n) { return wxGetTranslation(s.c_str(), plural.c_str(), n); }
-	inline wxString translate(const wxString     &s, const wxString     &plural, unsigned int n) { return wxGetTranslation(s, plural, n); }
+	// Waschbaer: show our own name wherever upstream strings (and their
+	// translations) say "Bambu Studio". Bambu Lab printers keep their name.
+	inline wxString brand(const wxString &s)
+	{
+#if WASCHBAER_OFFLINE
+		if (s.Find("Bambu Studio") == wxNOT_FOUND && s.Find("BambuStudio") == wxNOT_FOUND)
+			return s;
+		wxString out = s;
+		out.Replace("Bambu Studio", wxString::FromUTF8(SLIC3R_APP_DISPLAY_NAME));
+		out.Replace("BambuStudio", wxString::FromUTF8(SLIC3R_APP_DISPLAY_NAME));
+		return out;
+#else
+		return s;
+#endif
+	}
 
-	inline std::string translate_utf8(const char         *s) { return wxGetTranslation(wxString(s, wxConvUTF8)).ToUTF8().data(); }
-	inline std::string translate_utf8(const wchar_t      *s) { return wxGetTranslation(s).ToUTF8().data(); }
-	inline std::string translate_utf8(const std::string  &s) { return wxGetTranslation(wxString(s.c_str(), wxConvUTF8)).ToUTF8().data(); }
-	inline std::string translate_utf8(const std::wstring &s) { return wxGetTranslation(s.c_str()).ToUTF8().data(); }
-	inline std::string translate_utf8(const wxString     &s) { return wxGetTranslation(s).ToUTF8().data(); }
+	inline wxString translate(const char         *s) { return brand(wxGetTranslation(wxString(s, wxConvUTF8))); }
+	inline wxString translate(const wchar_t      *s) { return brand(wxGetTranslation(s)); }
+	inline wxString translate(const std::string  &s) { return brand(wxGetTranslation(wxString(s.c_str(), wxConvUTF8))); }
+	inline wxString translate(const std::wstring &s) { return brand(wxGetTranslation(s.c_str())); }
+	inline wxString translate(const wxString     &s) { return brand(wxGetTranslation(s)); }
+
+	inline wxString translate(const char         *s, const char 	    *plural, unsigned int n) { return brand(wxGetTranslation(wxString(s, wxConvUTF8), wxString(plural, wxConvUTF8), n)); }
+	inline wxString translate(const wchar_t      *s, const wchar_t	    *plural, unsigned int n) { return brand(wxGetTranslation(s, plural, n)); }
+	inline wxString translate(const std::string  &s, const std::string  &plural, unsigned int n) { return brand(wxGetTranslation(wxString(s.c_str(), wxConvUTF8), wxString(plural.c_str(), wxConvUTF8), n)); }
+	inline wxString translate(const std::wstring &s, const std::wstring &plural, unsigned int n) { return brand(wxGetTranslation(s.c_str(), plural.c_str(), n)); }
+	inline wxString translate(const wxString     &s, const wxString     &plural, unsigned int n) { return brand(wxGetTranslation(s, plural, n)); }
+
+	inline std::string translate_utf8(const char         *s) { return brand(wxGetTranslation(wxString(s, wxConvUTF8))).ToUTF8().data(); }
+	inline std::string translate_utf8(const wchar_t      *s) { return brand(wxGetTranslation(s)).ToUTF8().data(); }
+	inline std::string translate_utf8(const std::string  &s) { return brand(wxGetTranslation(wxString(s.c_str(), wxConvUTF8))).ToUTF8().data(); }
+	inline std::string translate_utf8(const std::wstring &s) { return brand(wxGetTranslation(s.c_str())).ToUTF8().data(); }
+	inline std::string translate_utf8(const wxString     &s) { return brand(wxGetTranslation(s)).ToUTF8().data(); }
 
 	inline std::string translate_utf8(const char         *s, const char 	    *plural, unsigned int n) { return translate(s, plural, n).ToUTF8().data(); }
 	inline std::string translate_utf8(const wchar_t      *s, const wchar_t	    *plural, unsigned int n) { return translate(s, plural, n).ToUTF8().data(); }
@@ -65,9 +84,9 @@ namespace I18N {
 	inline std::string translate_utf8(const wxString     &s, const wxString     &plural, unsigned int n) { return translate(s, plural, n).ToUTF8().data(); }
 
 #if wxCHECK_VERSION(3, 1, 1)
-	#define _wxGetTranslation_ctx(S, CTX) wxGetTranslation((S), wxEmptyString, (CTX))
+	#define _wxGetTranslation_ctx(S, CTX) brand(wxGetTranslation((S), wxEmptyString, (CTX)))
 #else
-	#define _wxGetTranslation_ctx(S, CTX) ((void)(CTX), wxGetTranslation((S)))
+	#define _wxGetTranslation_ctx(S, CTX) ((void)(CTX), brand(wxGetTranslation((S))))
 #endif
 
 	inline wxString translate(const char *s, const char* ctx)         { return _wxGetTranslation_ctx(wxString(s, wxConvUTF8), ctx); }

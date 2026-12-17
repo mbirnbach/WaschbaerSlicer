@@ -1374,7 +1374,7 @@ void AMSMaterialsSetting::on_select_ok(wxCommandEvent& event)
             wxGetApp().app_config->get("usr_has_setup_tpu") != "true") {
 
             MessageDialog dlg(this, _L("TPU needs a different feeding path and loading procedure. Otherwise clogging or jam may happen. Please read the tutorial before using TPU."),
-                              SLIC3R_APP_NAME + _L("Info"), wxICON_INFORMATION);
+                              SLIC3R_APP_UI_NAME + " - " + _L("Info"), wxICON_INFORMATION);
             dlg.AddButton(wxID_CANCEL, _L("Cancel"), false);
             dlg.AddButton(wxID_OK, _L("Go to Check"), true);
             int rtn = dlg.ShowModal();

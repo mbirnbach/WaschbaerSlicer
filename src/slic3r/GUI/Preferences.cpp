@@ -447,7 +447,7 @@ wxBoxSizer *PreferencesDialog::create_item_language_combobox(
                 //check if the project has changed
                 if (wxGetApp().plater()->is_project_dirty()) {
                     auto result = MessageDialog(static_cast<wxWindow*>(this), _L("The current project has unsaved changes, save it before continuing?"),
-                        wxString(SLIC3R_APP_FULL_NAME) + " - " + _L("Save"), wxYES_NO | wxCANCEL | wxYES_DEFAULT | wxCENTRE).ShowModal();
+                        SLIC3R_APP_UI_NAME + " - " + _L("Save"), wxYES_NO | wxCANCEL | wxYES_DEFAULT | wxCENTRE).ShowModal();
 
                     if (result == wxID_YES) {
                         wxGetApp().plater()->save_project();
@@ -1127,7 +1127,7 @@ wxBoxSizer *PreferencesDialog::create_item_checkbox(wxString title, wxWindow *pa
         if (param == "enable_lod") {
             if (wxGetApp().plater()->is_project_dirty()) {
                 auto result = MessageDialog(static_cast<wxWindow *>(this), _L("The current project has unsaved changes, save it before continuing?"),
-                                            wxString(SLIC3R_APP_FULL_NAME) + " - " + _L("Save"), wxYES_NO  | wxYES_DEFAULT | wxCENTRE)
+                                            SLIC3R_APP_UI_NAME + " - " + _L("Save"), wxYES_NO  | wxYES_DEFAULT | wxCENTRE)
                                   .ShowModal();
                 if (result == wxID_YES) {
                     wxGetApp().plater()->save_project();
@@ -1445,7 +1445,7 @@ wxWindow *PreferencesDialog::create_general_tab()
     auto title_basic = create_item_title(_L("General Settings"), scrolled, _L("General Settings"));
 
     // Language list (same source as before).
-    auto available_translations = wxTranslations::Get()->GetAvailableTranslations(SLIC3R_APP_KEY);
+    auto available_translations = wxTranslations::Get()->GetAvailableTranslations(SLIC3R_COMPAT_KEY);
     std::vector<const wxLanguageInfo *> language_infos;
     language_infos.emplace_back(wxLocale::GetLanguageInfo(wxLANGUAGE_ENGLISH));
     for (size_t i = 0; i < available_translations.GetCount(); ++i) {

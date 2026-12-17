@@ -142,6 +142,11 @@ else ()
     add_executable(BambuStudio BambuStudio.cpp BambuStudio.hpp CLIUtils.cpp CLIUtils.hpp)
 endif ()
 
+if (APPLE)
+    # Waschbaer: the bundle and binary are named after the app, not Bambu Studio.
+    set_target_properties(BambuStudio PROPERTIES OUTPUT_NAME "${SLIC3R_APP_KEY}")
+endif ()
+
 # Apple clang 21 segfaults in the loop vectorizer (VPlanTransforms::narrowInterleaveGroups); see libslic3r/CMakeLists.txt.
 if (CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang")
     set_source_files_properties(BambuStudio.cpp PROPERTIES COMPILE_OPTIONS -fno-vectorize)
@@ -154,8 +159,8 @@ endif (MINGW)
 
 if (NOT WIN32 AND NOT APPLE)
     # Binary name on unix like systems (Linux, Unix)
-    set_target_properties(BambuStudio PROPERTIES OUTPUT_NAME "bambu-studio")
-    set(SLIC3R_APP_CMD "bambu-studio")
+    set_target_properties(BambuStudio PROPERTIES OUTPUT_NAME "waschbaer-slicer")
+    set(SLIC3R_APP_CMD "waschbaer-slicer")
     configure_file(${CMAKE_CURRENT_SOURCE_DIR}/platform/unix/BuildLinuxImage.sh.in ${CMAKE_CURRENT_BINARY_DIR}/BuildLinuxImage.sh @ONLY)
 endif ()
 
@@ -287,7 +292,7 @@ else ()
     if (APPLE AND NOT CMAKE_MACOSX_BUNDLE)
         # On OSX, the name of the binary matches the name of the Application.
         add_custom_command(TARGET BambuStudio POST_BUILD
-            COMMAND ln -sf BambuStudio bambu-studio
+            COMMAND ln -sf ${SLIC3R_APP_KEY} waschbaer-slicer
             WORKING_DIRECTORY "$<TARGET_FILE_DIR:BambuStudio>"
             VERBATIM)
     else ()
@@ -304,11 +309,11 @@ else ()
         set(BIN_RESOURCES_DIR "${CMAKE_CURRENT_BINARY_DIR}/../resources")
     endif ()
     if (CMAKE_MACOSX_BUNDLE)
-        set(BIN_RESOURCES_DIR "${CMAKE_CURRENT_BINARY_DIR}/${BIN_CONF_DIR}/BambuStudio.app/Contents/Resources")
+        set(BIN_RESOURCES_DIR "${CMAKE_CURRENT_BINARY_DIR}/${BIN_CONF_DIR}/${SLIC3R_APP_KEY}.app/Contents/Resources")
         set(MACOSX_BUNDLE_ICON_FILE Icon.icns)
-        set(MACOSX_BUNDLE_BUNDLE_NAME "Bambu Studio")
+        set(MACOSX_BUNDLE_BUNDLE_NAME "${SLIC3R_APP_DISPLAY_NAME}")
         set(MACOSX_BUNDLE_SHORT_VERSION_STRING ${SLIC3R_VERSION})
-        set(MACOSX_BUNDLE_COPYRIGHT "Copyright(C) 2021-2025 Lunkuo All Rights Reserved")
+        set(MACOSX_BUNDLE_COPYRIGHT "Based on Bambu Studio, Copyright(C) 2021-2025 Lunkuo. AGPL-3.0.")
     endif()
     add_custom_command(TARGET BambuStudio POST_BUILD
         COMMAND ln -sfn "${SLIC3R_RESOURCES_DIR}" "${BIN_RESOURCES_DIR}"
@@ -354,9 +359,9 @@ else ()
     # Install the standalone .dSYM next to the app bundle
     if (APPLE AND CMAKE_MACOSX_BUNDLE)
         if (CMAKE_CONFIGURATION_TYPES)
-            set(_bbl_dsym_install "${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>/BambuStudio.app.dSYM")
+            set(_bbl_dsym_install "${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>/${SLIC3R_APP_KEY}.app.dSYM")
         else ()
-            set(_bbl_dsym_install "${CMAKE_CURRENT_BINARY_DIR}/BambuStudio.app.dSYM")
+            set(_bbl_dsym_install "${CMAKE_CURRENT_BINARY_DIR}/${SLIC3R_APP_KEY}.app.dSYM")
         endif ()
         install(DIRECTORY "${_bbl_dsym_install}" DESTINATION "${CMAKE_INSTALL_BINDIR}")
     endif ()

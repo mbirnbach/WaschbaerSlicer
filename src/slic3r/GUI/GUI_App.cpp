@@ -283,7 +283,11 @@ bool is_associate_files(std::wstring extend)
     wchar_t app_path[MAX_PATH];
     ::GetModuleFileNameW(nullptr, app_path, sizeof(app_path));
 
+    #if WASCHBAER_OFFLINE
+    std::wstring prog_id             = L" Waschbaer.Slicer.1"; // don't take over Bambu Studio's file associations
+#else
     std::wstring prog_id             = L" Bambu.Studio.1";
+#endif
     std::wstring reg_base            = L"Software\\Classes";
     std::wstring reg_extension       = reg_base + L"\\." + extend;
 
@@ -498,7 +502,7 @@ private:
         void init(wxFont init_font)
         {
             // title
-            title = wxGetApp().is_editor() ? SLIC3R_APP_FULL_NAME : GCODEVIEWER_APP_NAME;
+            title = wxGetApp().is_editor() ? SLIC3R_APP_UI_NAME : wxString(GCODEVIEWER_APP_NAME);
 
             // dynamically get the version to display
             version = _L("V") + " " + GUI_App::format_display_version();
@@ -666,7 +670,7 @@ private:
         void init(wxFont init_font)
         {
             // title
-            title = wxGetApp().is_editor() ? SLIC3R_APP_FULL_NAME : GCODEVIEWER_APP_NAME;
+            title = wxGetApp().is_editor() ? SLIC3R_APP_UI_NAME : wxString(GCODEVIEWER_APP_NAME);
 
             // dynamically get the version to display
             auto version_text = GUI_App::format_display_version();
@@ -1185,10 +1189,10 @@ std::string extract_model_download_url_from_open(const std::string &protocol_url
 
 std::string extract_model_download_url_from_mac(const std::string &protocol_url)
 {
-    const std::string key = "bambustudioopen://";
-    if (!boost::istarts_with(protocol_url, key))
-        return {};
-    return Http::url_decode(protocol_url.substr(key.size()));
+    for (const std::string key : { std::string("waschbaerslicer://"), std::string("bambustudioopen://") })
+        if (boost::istarts_with(protocol_url, key))
+            return Http::url_decode(protocol_url.substr(key.size()));
+    return {};
 }
 } // namespace
 
@@ -1357,7 +1361,8 @@ void GUI_App::post_init()
             %this->init_params->input_files.size() %this->init_params->input_gcode;
 
         if (this->init_params->input_files.size() == 1 &&
-            boost::starts_with(this->init_params->input_files.front(), "bambustudio://open")) {
+            (boost::starts_with(this->init_params->input_files.front(), "bambustudio://open") ||
+             boost::starts_with(this->init_params->input_files.front(), "waschbaerslicer://open"))) {
 
             std::string input_str = extract_model_download_url_from_open(this->init_params->input_files.front());
 
@@ -2716,7 +2721,11 @@ static LogEncOptions s_get_log_enc_opts()
 {
     LogEncOptions enc_options;
 
-#if BBL_RELEASE_TO_PUBLIC
+#if WASCHBAER_OFFLINE
+    // Waschbaer: plain-text logs. Upstream encrypts them with a key fetched from
+    // api.bambulab.com (v1/analysis-st/tag/?UID=<device id>).
+    enc_options.enc_type = LogEncOptions::LOG_ENC_NONE;
+#elif BBL_RELEASE_TO_PUBLIC
     std::string region_str;
     if (wxGetApp().app_config && !wxGetApp().app_config->get("region").empty()) {
         region_str = wxGetApp().app_config->get("region");
@@ -2786,7 +2795,7 @@ void GUI_App::init_app_config()
     SetAppName(SLIC3R_APP_KEY);
 //	SetAppName(SLIC3R_APP_KEY "-alpha");
 //  SetAppName(SLIC3R_APP_KEY "-beta");
-//	SetAppDisplayName(SLIC3R_APP_NAME);
+    SetAppDisplayName(SLIC3R_APP_UI_NAME); // macOS app menu: "About/Hide/Quit %s"
 
 	// Set the Slic3r data directory at the Slic3r XS module.
 	// Unix: ~/ .Slic3r
@@ -7609,7 +7618,7 @@ int GUI_App::GetSingleChoiceIndex(const wxString& message,
 // select language from the list of installed languages
 bool GUI_App::select_language()
 {
-	wxArrayString translations = wxTranslations::Get()->GetAvailableTranslations(SLIC3R_APP_KEY);
+	wxArrayString translations = wxTranslations::Get()->GetAvailableTranslations(SLIC3R_COMPAT_KEY);
     std::vector<const wxLanguageInfo*> language_infos;
     language_infos.emplace_back(wxLocale::GetLanguageInfo(wxLANGUAGE_ENGLISH));
     for (size_t i = 0; i < translations.GetCount(); ++ i) {
@@ -7658,7 +7667,7 @@ bool GUI_App::select_language()
             // Which language to save as the selected dictionary language?
             // 1) Hopefully the language set to wxTranslations by this->load_language(), but that API is weird and we don't want to rely on its
             //    stability in the future:
-            //    wxTranslations::Get()->GetBestTranslation(SLIC3R_APP_KEY, wxLANGUAGE_ENGLISH);
+            //    wxTranslations::Get()->GetBestTranslation(SLIC3R_COMPAT_KEY, wxLANGUAGE_ENGLISH);
             // 2) Current locale language may not match the dictionary name, see GH issue #3901
             //    m_wxLocale->GetCanonicalName()
             // 3) new_language_info->CanonicalName is a safe bet. It points to a valid dictionary name.
@@ -7728,7 +7737,7 @@ bool GUI_App::load_language(wxString language, bool initial)
                     // There seems to be a support for that on Windows and OSX, while on Linuxes the code just returns wxLocale::GetSystemLanguage().
                     // The last parameter gets added to the list of detected dictionaries. This is a workaround
                     // for not having the English dictionary. Let's hope wxWidgets of various versions process this call the same way.
-                    wxString best_language = wxTranslations::Get()->GetBestTranslation(SLIC3R_APP_KEY, wxLANGUAGE_ENGLISH);
+                    wxString best_language = wxTranslations::Get()->GetBestTranslation(SLIC3R_COMPAT_KEY, wxLANGUAGE_ENGLISH);
                     if (!best_language.IsEmpty()) {
                         m_language_info_best = wxLocale::FindLanguageInfo(best_language);
                         BOOST_LOG_TRIVIAL(info) << boost::format("Best translation language detected (may be different from user locales): %1%") %
@@ -7868,7 +7877,7 @@ bool GUI_App::load_language(wxString language, bool initial)
     // Override language at the active wxTranslations class (which is stored in the active m_wxLocale)
     // to load possibly different dictionary, for example, load Czech dictionary for Slovak language.
     wxTranslations::Get()->SetLanguage(language_dict);
-    m_wxLocale->AddCatalog(SLIC3R_APP_KEY);
+    m_wxLocale->AddCatalog(SLIC3R_COMPAT_KEY); // Waschbaer: catalogs keep their upstream file name
     m_imgui->set_language(into_u8(language_info->CanonicalName));
 
     // macOS 27 may crash while rendering NSStepper arrows when the numeric locale uses a comma.
@@ -8044,7 +8053,7 @@ void  GUI_App::show_ip_address_enter_dialog_handler(wxCommandEvent& evt)
 //        Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent& evt) { if (get_mode() == comSimple) evt.Check(true); }, config_id_base + ConfigMenuModeSimple);
 //        Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent& evt) { if (get_mode() == comAdvanced) evt.Check(true); }, config_id_base + ConfigMenuModeAdvanced);
 //
-//        local_menu->AppendSubMenu(mode_menu, _L("Mode"), wxString::Format(_L("%s Mode"), SLIC3R_APP_NAME));
+//        local_menu->AppendSubMenu(mode_menu, _L("Mode"), wxString::Format(_L("%s Mode"), SLIC3R_APP_UI_NAME));
 //    }
 //    local_menu->AppendSeparator();
 //    local_menu->Append(config_id_base + ConfigMenuLanguage, _L("Language"));
@@ -8118,7 +8127,7 @@ void  GUI_App::show_ip_address_enter_dialog_handler(wxCommandEvent& evt)
 //                // the dialog needs to be destroyed before the call to switch_language()
 //                // or sometimes the application crashes into wxDialogBase() destructor
 //                // so we put it into an inner scope
-//                wxString title = is_editor() ? wxString(SLIC3R_APP_NAME) : wxString(GCODEVIEWER_APP_NAME);
+//                wxString title = is_editor() ? SLIC3R_APP_UI_NAME : wxString(GCODEVIEWER_APP_NAME);
 //                title += " - " + _L("Choose language");
 //                //wxMessageDialog dialog(nullptr,
 //                MessageDialog dialog(nullptr,
@@ -8459,7 +8468,7 @@ bool GUI_App::check_print_host_queue()
     //wxMessageDialog dialog(mainframe,
     MessageDialog dialog(mainframe,
         message,
-        wxString(SLIC3R_APP_NAME) + " - " + _(L("Ongoing uploads")),
+        SLIC3R_APP_UI_NAME + " - " + _(L("Ongoing uploads")),
         wxICON_QUESTION | wxYES_NO | wxNO_DEFAULT);
     if (dialog.ShowModal() == wxID_YES)
         return true;
@@ -8596,7 +8605,7 @@ void GUI_App::MacOpenURL(const wxString& url)
     BOOST_LOG_TRIVIAL(trace) << "get mac url " << url;
 #endif
 
-    if (!url.empty() && boost::starts_with(url, "bambustudioopen://")) {
+    if (!url.empty() && (boost::istarts_with(url.ToStdString(), "waschbaerslicer://") || boost::starts_with(url, "bambustudioopen://"))) {
         std::string decoded_url = extract_model_download_url_from_mac(url.ToStdString());
         if (decoded_url.empty())
             return;
@@ -9456,8 +9465,13 @@ void GUI_App::associate_files(std::wstring extend)
     ::GetModuleFileNameW(nullptr, app_path, sizeof(app_path));
 
     std::wstring prog_path = L"\"" + std::wstring(app_path) + L"\"";
+#if WASCHBAER_OFFLINE
+    std::wstring prog_id = L" Waschbaer.Slicer.1";
+    std::wstring prog_desc = L"WaschbaerSlicer";
+#else
     std::wstring prog_id = L" Bambu.Studio.1";
     std::wstring prog_desc = L"BambuStudio";
+#endif
     std::wstring prog_command = prog_path + L" \"%1\"";
     std::wstring reg_base = L"Software\\Classes";
     std::wstring reg_extension = reg_base + L"\\." + extend;
@@ -9479,8 +9493,13 @@ void GUI_App::disassociate_files(std::wstring extend)
     ::GetModuleFileNameW(nullptr, app_path, sizeof(app_path));
 
     std::wstring prog_path = L"\"" + std::wstring(app_path) + L"\"";
+#if WASCHBAER_OFFLINE
+    std::wstring prog_id = L" Waschbaer.Slicer.1";
+    std::wstring prog_desc = L"WaschbaerSlicer";
+#else
     std::wstring prog_id = L" Bambu.Studio.1";
     std::wstring prog_desc = L"BambuStudio";
+#endif
     std::wstring prog_command = prog_path + L" \"%1\"";
     std::wstring reg_base = L"Software\\Classes";
     std::wstring reg_extension = reg_base + L"\\." + extend;
