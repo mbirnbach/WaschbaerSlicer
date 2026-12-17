@@ -722,6 +722,19 @@ std::string LanAgent::remote_file_name(const BBL::PrintParams &params)
     return name;
 }
 
+// X1/P1/A1 profiles set ftp_folder "sdcard/", but their FTPS root already is
+// the SD card: uploading to "sdcard/<name>" created an extra folder and gave
+// file:///sdcard/sdcard/<name>. Upload to the root and let the URL add sdcard/.
+std::string LanAgent::ftp_upload_path(const BBL::PrintParams &params)
+{
+    std::string folder = params.ftp_folder;
+    while (!folder.empty() && folder.front() == '/') folder.erase(folder.begin());
+    if (folder == "sdcard" || folder == "sdcard/") folder.clear();
+    else if (folder.rfind("sdcard/", 0) == 0) folder = folder.substr(7);
+    if (!folder.empty() && folder.back() != '/') folder += '/';
+    return folder + remote_file_name(params);
+}
+
 std::string LanAgent::print_file_url(const std::string &dev_id, const std::string &path)
 {
     // Serial prefixes of the models that still use the SD-card URL scheme
@@ -803,8 +816,11 @@ int progress_cb(void *userp, curl_off_t, curl_off_t, curl_off_t ultotal, curl_of
     return 0;
 }
 
-std::string pin_from_certinfo(CURL *curl)
+} // namespace
+
+std::string curl_peer_key_pin(void *handle)
 {
+    CURL *curl = static_cast<CURL *>(handle);
     struct curl_certinfo *ci = nullptr;
     if (curl_easy_getinfo(curl, CURLINFO_CERTINFO, &ci) != CURLE_OK || !ci || ci->num_of_certs < 1)
         return {};
@@ -821,8 +837,6 @@ std::string pin_from_certinfo(CURL *curl)
     }
     return {};
 }
-
-} // namespace
 
 // "verify_job" (InputIpAddressDialog / SendJob check mode) only checks IP and
 // access code: log in over implicit FTPS and list the root, no file involved.
@@ -862,7 +876,7 @@ int LanAgent::verify_ftps(const BBL::PrintParams &params)
 
     const CURLcode res = curl_easy_perform(curl);
     if (res == CURLE_OK && known_pin.empty() && !params.dev_id.empty()) {
-        const std::string pin = pin_from_certinfo(curl);
+        const std::string pin = curl_peer_key_pin(curl);
         if (!pin.empty()) p->pins.check_and_remember(params.dev_id, "ftp", pin);
     }
     long ftp_code = 0;
@@ -932,7 +946,7 @@ int LanAgent::upload_ftps(const BBL::PrintParams &params, const std::string &rem
 
     const CURLcode res = curl_easy_perform(curl);
     if (res == CURLE_OK && known_pin.empty()) {
-        const std::string pin = pin_from_certinfo(curl);
+        const std::string pin = curl_peer_key_pin(curl);
         if (!pin.empty()) p->pins.check_and_remember(params.dev_id, "ftp", pin);
     }
     long ftp_code = 0;
@@ -992,7 +1006,7 @@ int LanAgent::send_project_file(const BBL::PrintParams &params, const std::strin
 int LanAgent::start_local_print(const BBL::PrintParams &params, BBL::OnUpdateStatusFn update_fn, BBL::WasCancelledFn cancel_fn)
 {
     if (update_fn) update_fn(BBL::PrintingStageCreate, 0, "");
-    const std::string remote = params.ftp_folder + remote_file_name(params);
+    const std::string remote = ftp_upload_path(params);
     if (update_fn) update_fn(BBL::PrintingStageUpload, 0, "0%");
     int ret = upload_ftps(params, remote, update_fn, cancel_fn);
     if (ret == BAMBU_NETWORK_ERR_CANCELED) return ret;
@@ -1007,7 +1021,7 @@ int LanAgent::start_send_gcode_to_sdcard(const BBL::PrintParams &params, BBL::On
 {
     if (params.project_name == "verify_job")
         return verify_ftps(params);
-    const std::string remote = params.ftp_folder + remote_file_name(params);
+    const std::string remote = ftp_upload_path(params);
     int ret = upload_ftps(params, remote, update_fn, cancel_fn);
     if (ret == BAMBU_NETWORK_ERR_CANCELED) return ret;
     if (ret != 0) return BAMBU_NETWORK_ERR_PRINT_SG_UPLOAD_FTP_FAILED;
@@ -1019,7 +1033,8 @@ int LanAgent::start_sdcard_print(const BBL::PrintParams &params, BBL::OnUpdateSt
 {
     std::string path = params.dst_file.empty() ? remote_file_name(params) : params.dst_file;
     while (!path.empty() && path.front() == '/') path.erase(path.begin());
-    if (path.rfind("sdcard/", 0) == 0) path = path.substr(7);
+    // The path comes from the file browser and is relative to the FTPS root, so a
+    // leading "sdcard/" is a real folder there.
     return send_project_file(params, print_file_url(params.dev_id, path), update_fn, cancel_fn);
 }
 

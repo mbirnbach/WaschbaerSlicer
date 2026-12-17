@@ -54,6 +54,8 @@ private:
 
 // base64(sha256(SubjectPublicKeyInfo)) of the other side's certificate, empty if there is none.
 std::string peer_key_pin(ssl_st *connection);
+// The same for a finished curl transfer with CURLOPT_CERTINFO; `handle` is a CURL *.
+std::string curl_peer_key_pin(void *handle);
 
 class MqttSession;
 
@@ -83,6 +85,7 @@ public:
     // Exposed for tests.
     static std::string build_project_file_command(const BBL::PrintParams &params, const std::string &url, const std::string &sequence_id);
     static std::string remote_file_name(const BBL::PrintParams &params);
+    static std::string ftp_upload_path(const BBL::PrintParams &params);
     // URL for project_file: X1/P1/A1 want file:///sdcard/<path>, newer models
     // (H2C/H2S/H2D, P2S, ...) reject that with HMS 0500-4002 and want ftp:///<path>.
     static std::string print_file_url(const std::string &dev_id, const std::string &path);

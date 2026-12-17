@@ -73,7 +73,12 @@ static std::map<int, std::string> error_messages = {
      {PrinterFileSystem::FILE_WRITE_ERR, L("File write failed, please try again.")},
      {PrinterFileSystem::MD5_COMPARE_ERR, L("MD5 verification failed, please try again.")},
      {PrinterFileSystem::FILE_RENAME_ERR, L("File renaming failed, please try again.")},
-     {PrinterFileSystem::SEND_ERR, L("File upload failed, please try again.")}
+     {PrinterFileSystem::SEND_ERR, L("File upload failed, please try again.")},
+#if WASCHBAER_OFFLINE
+     // From Utils/WaschbaerLan/PrinterStorage
+     {110, L("Connection failed, please double check IP and Access Code")},
+     {111, L("The printer's security key has changed, so its files were not opened.")},
+#endif
 };
 
 struct StaticBambuLib : BambuLib {
@@ -559,6 +564,9 @@ void PrinterFileSystem::FetchModel(size_t index, std::function<void(int, std::st
 void PrinterFileSystem::FetchModelCancel()
 {
     if ((m_task_flags & FF_FETCH_MODEL) == 0) return;
+#if WASCHBAER_OFFLINE
+    CancelRequest(m_fetch_model_seq); // also stops the download behind it
+#endif
     CancelRequests2({m_fetch_model_seq});
 }
 

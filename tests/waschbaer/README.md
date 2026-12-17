@@ -37,8 +37,10 @@ These don't prove compatibility with real printers. See `doc/waschbaer/LAN_MODE.
 `test_camera.cpp` covers the open camera tunnel (`CameraTunnel`, `H264Rtp`): H.264 depacketizing, picture size, URL parsing and the key check. It needs no network.
 
 ```sh
+cc -c src/miniz/miniz.c -o /tmp/miniz.o
 g++ -std=c++17 -DBOOST_LOG_DYN_LINK -Isrc -I/tmp/wb-inc tests/waschbaer/test_camera.cpp \
-    src/slic3r/Utils/WaschbaerLan/{MqttCodec,SsdpParser,LanAgent,H264Rtp,CameraTunnel}.cpp -o /tmp/test_camera \
+    src/slic3r/Utils/WaschbaerLan/{MqttCodec,SsdpParser,LanAgent,H264Rtp,CameraTunnel,FtpsClient,ModelFile,PrinterStorage}.cpp \
+    /tmp/miniz.o -o /tmp/test_camera \
     -lboost_log -lboost_filesystem -lboost_thread -lpthread -lssl -lcrypto -lcurl
 /tmp/test_camera
 ```
@@ -56,4 +58,24 @@ bambu:///rtsps___bblp:<access code>@<ip>/streaming/live/1?proto=rtsps&device=<se
 openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/k.pem -out /tmp/c.pem -days 2 -subj /CN=SN9
 tests/waschbaer/fake_p1_camera.py 16000 /tmp/c.pem /tmp/k.pem some_picture.jpg &
 echo 'bambu:///local/127.0.0.1.?port=16000&user=bblp&passwd=12345678&device=SN9&play_start_ms=1' | /tmp/test_camera /tmp/wb-cfg -
+```
+
+## Storage tests
+
+`test_storage.cpp` covers the file browser (`FtpsClient`, `ModelFile`, `PrinterStorage`): LIST parsing and reading the start of `.3mf` files. Build it like `test_camera`, with `test_storage.cpp` instead. Without arguments it needs no network.
+
+With a folder for the remembered keys and `-` it reads a URL and then commands from stdin (see the top of the file). It goes through the same interface as the app. `delete` really deletes, so use it only on files you put there yourself.
+
+```sh
+/tmp/test_storage /tmp/wb-cfg -
+bambu:///ftps/<ip>?port=990&user=bblp&passwd=<access code>&device=<serial>
+list model
+preview /some.gcode.3mf
+```
+
+`fake_ftps.py` stands in for a printer. With `p1` it can't send a file from the middle, like a P1S:
+
+```sh
+tests/waschbaer/fake_ftps.py 19901 /tmp/c.pem /tmp/k.pem /tmp/some_folder p1 &
+printf '%s\n' 'bambu:///ftps/127.0.0.1?port=19901&user=bblp&passwd=12345678&device=SN9' 'list model' | /tmp/test_storage /tmp/wb-cfg -
 ```
