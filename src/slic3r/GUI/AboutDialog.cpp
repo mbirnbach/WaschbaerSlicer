@@ -308,20 +308,20 @@ AboutDialog::AboutDialog()
         main_sizer->Insert(1, version, 0, wxTOP | wxALIGN_CENTER_HORIZONTAL, FromDIP(12));
 #else
         version->SetForegroundColour(wxColour("#FFFFFD"));
-        version->SetBackgroundColour(wxColour("#00AF42"));
+        version->SetBackgroundColour(wxColour("#3F6F94"));
         vesizer->Add(version, 0, wxALL | wxALIGN_CENTER_HORIZONTAL, FromDIP(5));
 #endif
 #if BBL_INTERNAL_TESTING
         wxString plugin_version = wxString::Format("Plugin Version: %s", wxGetApp().getAgent() ? wxGetApp().getAgent()->get_version() : "");
         wxStaticText *plugin_version_text = new wxStaticText(this, wxID_ANY, plugin_version, wxDefaultPosition, wxDefaultSize);
         plugin_version_text->SetForegroundColour(wxColour("#FFFFFE"));
-        plugin_version_text->SetBackgroundColour(wxColour("#00AF42"));
+        plugin_version_text->SetBackgroundColour(wxColour("#3F6F94"));
         vesizer->Add(plugin_version_text, 0, wxALL | wxALIGN_CENTER_HORIZONTAL, FromDIP(5));
 
         wxString build_time = wxString::Format("Build Time: %s", std::string(Slic3r::build_time()));
         wxStaticText* build_time_text = new wxStaticText(this, wxID_ANY, build_time, wxDefaultPosition, wxDefaultSize);
         build_time_text->SetForegroundColour(wxColour("#FFFFFE"));
-        build_time_text->SetBackgroundColour(wxColour("#00AF42"));
+        build_time_text->SetBackgroundColour(wxColour("#3F6F94"));
         vesizer->Add(build_time_text, 0, wxALL | wxALIGN_CENTER_HORIZONTAL, FromDIP(5));
 #endif
         vesizer->Add(0, 0, 1, wxEXPAND, FromDIP(5));
@@ -374,7 +374,7 @@ AboutDialog::AboutDialog()
 
     const auto make_link = [this](const wxString &label, const std::string &url) {
         LinkLabel *link = new LinkLabel(this, label, url);
-        link->SeLinkLabelFColour(wxColour("#00AE42"));
+        link->SeLinkLabelFColour(wxColour("#3F6F94"));
         link->SeLinkLabelBColour(*wxWHITE);
         return link;
     };

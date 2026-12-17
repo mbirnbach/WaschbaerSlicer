@@ -319,9 +319,9 @@ void FilamentSelectDialog::create()
     SetBackgroundColour(dlg_bg());
 
     m_btn_bg_green = StateColor(
-        std::pair<wxColour, int>(wxColour(27,  136, 68),  StateColor::Pressed),
-        std::pair<wxColour, int>(wxColour(61,  203, 115), StateColor::Hovered),
-        std::pair<wxColour, int>(wxColour(0,   174, 66),  StateColor::Normal));
+        std::pair<wxColour, int>(wxColour(51,  91, 122),  StateColor::Pressed),
+        std::pair<wxColour, int>(wxColour(90,  139, 176), StateColor::Hovered),
+        std::pair<wxColour, int>(wxColour(63,   111, 148),  StateColor::Normal));
 
     m_btn_bg_gray = StateColor(
         std::pair<wxColour, int>(wxColour(206, 206, 206), StateColor::Pressed),
@@ -379,7 +379,7 @@ void FilamentSelectDialog::create()
 
     auto* ok = new Button(this, _L("Confirm"));
     ok->SetBackgroundColor(m_btn_bg_green);
-    ok->SetBorderColor(sc(wxColour(0, 174, 66)));
+    ok->SetBorderColor(sc(wxColour(63, 111, 148)));
     ok->SetTextColor(sc(wxColour("#FFFFFE")));
     ok->SetMinSize(AMS_MATERIALS_SETTING_BUTTON_SIZE);
     ok->SetCornerRadius(FromDIP(12));
@@ -408,7 +408,7 @@ void FilamentSelectDialog::set_tab(int n)
 {
     if (m_book) m_book->SetSelection(n);
 
-    const wxColour green(0, 174, 66);
+    const wxColour green(63, 111, 148);
     const wxColour active_text   = AMS_MATERIALS_SETTING_GREY900;
     const wxColour inactive_text = AMS_MATERIALS_SETTING_GREY700;
 
@@ -873,9 +873,9 @@ void FilamentSelectDialog::fill_brand_chips(const std::vector<wxString>& brands)
     auto chips = std::make_shared<std::vector<Button*>>();
 
     auto apply_style = [](Button* b, bool sel) {
-        const wxColour green(0, 174, 66);
+        const wxColour green(63, 111, 148);
         if (sel) {
-            b->SetBackgroundColor(sc(dlg_chip_sel_bg()));            // #DBFDE7 / dark #1F3529
+            b->SetBackgroundColor(sc(dlg_chip_sel_bg()));            // #E1ECF5 / dark #1F2C38
             b->SetTextColor(sc(green));
             b->SetBorderColor(sc(green));
         } else {
@@ -994,7 +994,7 @@ wxWindow* FilamentSelectDialog::make_spool_row(wxWindow* parent, const FilamentS
         const wxString location = in_use_location(sp, m_multi_ext_devs.count(sp.dev_id) > 0);
         if (!location.empty()) badge->SetToolTip(location);
     } else if (is_recent && !dimmed) {
-        make_badge(_L("Recently used"), wxColour(0, 174, 66), dlg_badge_bg());
+        make_badge(_L("Recently used"), wxColour(63, 111, 148), dlg_badge_bg());
     } else {
         auto* placeholder = new wxPanel(row, wxID_ANY, wxDefaultPosition, wxSize(badge_col_w, -1));
         placeholder->SetBackgroundColour(dlg_bg());

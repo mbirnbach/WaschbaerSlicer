@@ -34,7 +34,7 @@
   padding: 0 0 0 20px;
   border: 0;
   background: #fff;
-  color: #1b8844;
+  color: #335b7a;
   font-family: inherit;
   font-size: 14.67px;
   line-height: 40px;
@@ -80,9 +80,9 @@
   padding: 20px 0 0 20px;
 }
 
-/* "Loading" text drawn at (20, 20) with Head_16 in #00AE42. */
+/* "Loading" text drawn at (20, 20) with Head_16 in #3F6F94. */
 .fl-step-heading {
-  color: #00ae42;
+  color: #3f6f94;
   font-size: 16px;
   font-weight: 700;
   line-height: 21px;
@@ -112,7 +112,7 @@
   height: 18px;
 }
 
-/* radius = 9, filled with clr_step (#00AE42) for every step, white Body_12 index. */
+/* radius = 9, filled with clr_step (#3F6F94) for every step, white Body_12 index. */
 .fl-step-dot {
   display: block;
   box-sizing: border-box;
@@ -120,7 +120,7 @@
   height: 18px;
   border: 0;
   border-radius: 9px;
-  background: #00ae42;
+  background: #3f6f94;
   color: #fff;
   font-size: 12px;
   font-weight: 400;
@@ -239,7 +239,7 @@
 }
 
 :root[data-theme='dark'] .fl-header {
-  color: #1c8a46;
+  color: #426f92;
 }
 
 :root[data-theme='dark'] .fl-body {
@@ -259,7 +259,7 @@
 }
 
 :root[data-theme='dark'] .fl-step-dot {
-  background: #21a452;
+  background: #4c7fa6;
 }
 
 :root[data-theme='dark'] .fl-step-done .fl-step-dot {

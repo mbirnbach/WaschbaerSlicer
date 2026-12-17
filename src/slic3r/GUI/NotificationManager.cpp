@@ -185,7 +185,7 @@ NotificationManager::PopNotification::PopNotification(const NotificationData &n,
     }
     m_ErrorColor  = ImVec4(208 / 255.f, 27 / 255.f, 27 / 255.f, 1);
     m_WarnColor   = ImVec4(255 / 255.f, 111 / 255.f, 0 / 255.f, 1);
-    m_NormalColor = ImVec4(0 / 255.f, 174 / 255.f, 66 / 255.f, 1);
+    m_NormalColor = ImVec4(63 / 255.f, 111 / 255.f, 148 / 255.f, 1);
 
 	m_CurrentColor = m_NormalColor;   //Default
 

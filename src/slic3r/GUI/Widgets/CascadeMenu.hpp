@@ -40,7 +40,7 @@ constexpr int ChevronD  = 16;
 
 // The design's selected-row fill. Close to ThemeColor::LightGreen but a step more saturated, and the
 // two are used side by side on this screen, so it does not fold into that token.
-inline const wxColour SelectedBg{"#DBFDE7"};
+inline const wxColour SelectedBg{"#E1ECF5"};
 
 // Design grey-500. The card stroke is this colour at one device pixel (the spec's 0.5px), and a
 // second-level label that cannot be picked uses the same colour.

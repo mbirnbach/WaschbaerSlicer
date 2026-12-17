@@ -40,7 +40,7 @@ static const int          TIPS_LINE_GAP_DIP     = 2;
 
 static const wxColour TextPrimaryColor   = wxColour("#262E30");
 static const wxColour TextSecondaryColor = wxColour("#6B6B6B");
-static const wxColour BrandGreenColor    = wxColour("#00AE42");
+static const wxColour BrandGreenColor    = wxColour("#3F6F94");
 
 // One label per wrapped line, with a small gap, because wxStaticText has no line-spacing control.
 static void layout_tips_text(wxWindow *parent, wxBoxSizer *sizer, const wxString &text, int wrap_width)
@@ -155,8 +155,8 @@ MultiNozzleTpuTipsDialog::MultiNozzleTpuTipsDialog(wxWindow *parent)
 
     auto *btn_sizer = new wxBoxSizer(wxHORIZONTAL);
     if (!TPU_GUIDE_URL.empty()) {
-        StateColor btn_bg_green(std::pair<wxColour, int>(wxColour("#1B8844"), StateColor::Pressed),
-                                std::pair<wxColour, int>(wxColour("#3DCB73"), StateColor::Hovered),
+        StateColor btn_bg_green(std::pair<wxColour, int>(wxColour("#335B7A"), StateColor::Pressed),
+                                std::pair<wxColour, int>(wxColour("#5A8BB0"), StateColor::Hovered),
                                 std::pair<wxColour, int>(BrandGreenColor, StateColor::Normal));
         m_guide_btn = new Button(this, _L("View User Guide"));
         m_guide_btn->SetBackgroundColor(btn_bg_green);

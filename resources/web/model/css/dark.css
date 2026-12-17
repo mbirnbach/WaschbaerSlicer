@@ -6,7 +6,7 @@ body
 
 a
 {
-	color: #00AE42;
+	color: #3F6F94;
 }
 
 .ZScrol::-webkit-scrollbar-thumb {/*滚动条里面小方块*/
@@ -44,7 +44,7 @@ a
 
 .ProcessBarSelected
 {
-	border-left-color:#00AE42;
+	border-left-color:#3F6F94;
 }
 
 .Block_BKGA

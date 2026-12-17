@@ -726,9 +726,9 @@ bool GizmoObjectManipulation::reset_zero_button(ImGuiWrapper *imgui_wrapper, flo
      bool result;
      bool b_value = value;
      if (b_value) {
-         ImGui::PushStyleColor(ImGuiCol_FrameBg, ImVec4(0.00f, 0.68f, 0.26f, 1.00f));
-         ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, ImVec4(0.00f, 0.68f, 0.26f, 1.00f));
-         ImGui::PushStyleColor(ImGuiCol_FrameBgActive, ImVec4(0.00f, 0.68f, 0.26f, 1.00f));
+         ImGui::PushStyleColor(ImGuiCol_FrameBg, ImVec4(0.25f, 0.44f, 0.58f, 1.00f));
+         ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, ImVec4(0.25f, 0.44f, 0.58f, 1.00f));
+         ImGui::PushStyleColor(ImGuiCol_FrameBgActive, ImVec4(0.25f, 0.44f, 0.58f, 1.00f));
      }
      auto label_utf8 = into_u8(label);
      result          = ImGui::BBLCheckbox(label_utf8.c_str(), &value);
@@ -1082,7 +1082,7 @@ void GizmoObjectManipulation::set_init_rotation(const Geometry::Transformation &
 
         const ImVec4 button_bg = m_is_dark_mode ? ImVec4(62.f / 255.f, 62.f / 255.f, 69.f / 255.f, 1.f) : ImVec4(244.f / 255.f, 244.f / 255.f, 244.f / 255.f, 1.f);
         ImGui::PushStyleColor(ImGuiCol_Button, button_bg);
-        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(61.f / 255.f, 203.f / 255.f, 115.f / 255.f, 1.f));
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(90.f / 255.f, 139.f / 255.f, 176.f / 255.f, 1.f));
         ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(0.f, 0.f));
         ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, px(4.f));
 

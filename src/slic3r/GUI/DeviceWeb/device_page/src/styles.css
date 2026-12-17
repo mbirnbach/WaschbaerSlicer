@@ -83,8 +83,8 @@
      picker cards, empty state). */
   --ams-surface-subtle: #f7f7f7;
   --ams-surface-muted: #f2f2f2;
-  --ams-batch-state-running-bg: rgba(0, 174, 66, 0.08);
-  --ams-batch-state-running-border: rgba(0, 174, 66, 0.28);
+  --ams-batch-state-running-bg: rgba(63, 111, 148, 0.08);
+  --ams-batch-state-running-border: rgba(63, 111, 148, 0.28);
   --ams-batch-state-failed-bg: rgba(217, 80, 71, 0.08);
   --ams-batch-state-failed-border: rgba(217, 80, 71, 0.28);
 
@@ -120,7 +120,7 @@
   --ams-index-bg: #dbdbdb;
 
   /* Brand / Status (kept as raw hues; dark mode lifts brightness) */
-  --ams-brand: #00ae42;
+  --ams-brand: #3f6f94;
   --ams-text-on-brand: #ffffff;
   --ams-route-active: #7a75ff;
   --ams-route-inactive: #c2c2c2;
@@ -133,9 +133,9 @@
   --ams-success: #50a90b;
   --ams-success-bg: #f5ffe6;
   /* Brand wash behind small badges (auto-refill "manual" tag). */
-  --ams-brand-tint: rgba(0, 174, 66, 0.1);
+  --ams-brand-tint: rgba(63, 111, 148, 0.1);
   /* Lighter brand wash filling a hovered / selected card. */
-  --ams-brand-wash: rgba(0, 174, 66, 0.06);
+  --ams-brand-wash: rgba(63, 111, 148, 0.06);
   /* Warning wash behind informational banners. */
   --ams-notice-bg: rgba(237, 116, 23, 0.08);
   --ams-debug-btn-text: #9a5a00;

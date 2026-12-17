@@ -354,11 +354,11 @@ void SavePresetDialog::build(std::vector<Preset::Type> types, std::string suffix
 
     m_confirm = new Button(this, _L("OK"));
     StateColor btn_bg_green(std::pair<wxColour, int>(wxColour(144, 144, 144), StateColor::Disabled),
-                            std::pair<wxColour, int>(wxColour(27, 136, 68), StateColor::Pressed),
-                            std::pair<wxColour, int>(wxColour(61, 203, 115), StateColor::Hovered),
-                            std::pair<wxColour, int>(wxColour(0, 174, 66), StateColor::Normal));
+                            std::pair<wxColour, int>(wxColour(51, 91, 122), StateColor::Pressed),
+                            std::pair<wxColour, int>(wxColour(90, 139, 176), StateColor::Hovered),
+                            std::pair<wxColour, int>(wxColour(63, 111, 148), StateColor::Normal));
     StateColor btn_br_green(std::pair<wxColour, int>(wxColour(144, 144, 144), StateColor::Disabled),
-                            std::pair<wxColour, int>(wxColour(0, 174, 66), StateColor::Normal));
+                            std::pair<wxColour, int>(wxColour(63, 111, 148), StateColor::Normal));
     m_confirm->SetBackgroundColor(btn_bg_green);
     m_confirm->SetBorderColor(btn_br_green);
     m_confirm->SetTextColor(wxColour("#FFFFFE"));

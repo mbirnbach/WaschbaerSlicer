@@ -232,8 +232,8 @@ export function HotendFilamentPath({
 
   const leftLine = slot.top_slots_area.left_slot.line;
   const rightLine = slot.top_slots_area.right_slots.line;
-  const leftColor = strokeOf(leftLine, '#00ae42');
-  const rightColor = strokeOf(rightLine, '#00ae42');
+  const leftColor = strokeOf(leftLine, '#3f6f94');
+  const rightColor = strokeOf(rightLine, '#3f6f94');
   const nozzleColor = slot.bottom_hotend.nozzle.filament_color || rightColor;
   const rail = hotend ? hotend.y - RAIL_OFFSET : 0;
 

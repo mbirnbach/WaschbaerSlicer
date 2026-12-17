@@ -161,7 +161,7 @@ html, body {
 }
 
 /* Native <input type="checkbox"> in dark mode */
-input[type="checkbox"] { accent-color: #00AE42; }
+input[type="checkbox"] { accent-color: #3F6F94; }
 
 /* Empty state (0 matches or no custom filaments) */
 #emptyState,

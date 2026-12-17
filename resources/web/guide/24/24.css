@@ -6,7 +6,7 @@
 .BlockBanner
 {
 	padding: 0px;
-	border-bottom:#00AE42 1px solid;
+	border-bottom:#3F6F94 1px solid;
 	width: 100%;
 	display: flex;
 	justify-content:space-between;
@@ -27,7 +27,7 @@
 .BlockBanner  a
 {
 	display: inline-block;
-	background-color:#00AE42;
+	background-color:#3F6F94;
 	line-height: 40px;
 	height: 40px;
 	padding: 0px 24px;

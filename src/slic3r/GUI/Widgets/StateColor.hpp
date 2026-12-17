@@ -13,10 +13,10 @@
 namespace ThemeColor {
 
 // Brand
-inline const wxColour BrandGreen{"#00AE42"};        // primary accent — buttons, selected borders, focus rings
-inline const wxColour BrandGreenHovered{"#3DCB73"}; // BrandGreen button hover state (== rgb 61,203,115)
-inline const wxColour BrandGreenPressed{"#1B8844"}; // BrandGreen button pressed state (== rgb 27,136,68)
-inline const wxColour LightGreen{"#EDFAF2"};        // Light green success/tint background
+inline const wxColour BrandGreen{"#3F6F94"};        // primary accent — buttons, selected borders, focus rings
+inline const wxColour BrandGreenHovered{"#5A8BB0"}; // BrandGreen button hover state (== rgb 90,139,176)
+inline const wxColour BrandGreenPressed{"#335B7A"}; // BrandGreen button pressed state (== rgb 51,91,122)
+inline const wxColour LightGreen{"#EEF4F9"};        // Light green success/tint background
 
 // Feedback / status — pre-declared because their meaning is obvious.
 inline const wxColour Warning{"#FF6F00"}; // attention / needs-action — orange. 14+ raw-hex consumers.
