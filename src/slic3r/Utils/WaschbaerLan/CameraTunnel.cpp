@@ -1,5 +1,6 @@
 #include "CameraTunnel.hpp"
 #include "LanAgent.hpp"
+#include "PrinterStorage.hpp"
 
 #define BAMBU_DYNAMIC
 #include "../../GUI/Printer/BambuTunnel.h"
@@ -719,7 +720,8 @@ void CameraTunnel::parameter_sets(h264::Bytes &sps, h264::Bytes &pps) const
 }
 
 // ---------------------------------------------------------------------------
-// The part of the BambuSource C interface that video playback needs.
+// The part of the BambuSource C interface that video playback and the file
+// browser need.
 // ---------------------------------------------------------------------------
 
 namespace {
@@ -731,6 +733,8 @@ struct TunnelHandle {
     h264::Bytes      format;
     uint32_t         first_time = 0;
     bool             have_time  = false;
+    std::unique_ptr<PrinterStorage> storage; // set for the file browser, then nothing above is used
+    std::string      answer;
 };
 
 TunnelHandle *handle(Bambu_Tunnel t) { return static_cast<TunnelHandle *>(t); }
@@ -739,22 +743,28 @@ int tunnel_create(Bambu_Tunnel *tunnel, char const *path)
 {
     if (!tunnel || !path) return -1;
     auto h = std::make_unique<TunnelHandle>();
-    // Browsing the printer's files goes through port 6000 too, with the same URL.
+    FtpsLogin login;
+    if (PrinterStorage::parse_url(path, login)) {
+        h->storage = std::make_unique<PrinterStorage>(login);
+        *tunnel    = h.release();
+        return Bambu_success;
+    }
+    // The part skipping dialog also uses port 6000, with the same URL as the camera.
     // Only MediaPlayCtrl adds play_start_ms, so this is how to tell the camera apart.
     if (CameraTunnel::parse_url(path, h->url) != CameraTunnel::Ok || (h->url.jpeg && !std::strstr(path, "play_start_ms="))) {
-        // Files on the printer and cloud streams. Same code as without BambuSource.
-        BOOST_LOG_TRIVIAL(warning) << "Waschbaer camera: this kind of connection is not supported, only the camera";
+        // Part skipping and cloud streams. Same code as without BambuSource.
+        BOOST_LOG_TRIVIAL(warning) << "Waschbaer camera: this kind of connection is not supported, only the camera and the file browser";
         return -2;
     }
     *tunnel = h.release();
     return Bambu_success;
 }
 
-int tunnel_open(Bambu_Tunnel t) { return handle(t)->tunnel.open(handle(t)->url); }
+int tunnel_open(Bambu_Tunnel t) { return handle(t)->storage ? handle(t)->storage->open() : handle(t)->tunnel.open(handle(t)->url); }
 
 int tunnel_start_stream(Bambu_Tunnel, bool video) { return video ? Bambu_success : Bambu_stream_end; } // open() has started it
 
-int tunnel_start_stream_ex(Bambu_Tunnel, int) { return -1; } // file transfer only
+int tunnel_start_stream_ex(Bambu_Tunnel t, int) { return handle(t)->storage ? Bambu_success : -1; } // file browser only
 
 int tunnel_stream_count(Bambu_Tunnel) { return 1; }
 
@@ -786,6 +796,13 @@ int tunnel_stream_info(Bambu_Tunnel t, int index, Bambu_StreamInfo *info)
 int tunnel_read_sample(Bambu_Tunnel t, Bambu_Sample *sample)
 {
     TunnelHandle *h = handle(t);
+    if (h->storage) {
+        if (!h->storage->receive(h->answer)) return Bambu_would_block;
+        *sample        = Bambu_Sample();
+        sample->size   = int(h->answer.size());
+        sample->buffer = reinterpret_cast<unsigned char const *>(h->answer.data());
+        return Bambu_success;
+    }
     const int r = h->tunnel.read(h->sample, 0);
     if (r != CameraTunnel::Ok) return r;
     if (!h->have_time) {
@@ -800,9 +817,17 @@ int tunnel_read_sample(Bambu_Tunnel t, Bambu_Sample *sample)
     return Bambu_success;
 }
 
-int tunnel_send_message(Bambu_Tunnel, int, char const *, int) { return -1; }
+int tunnel_send_message(Bambu_Tunnel t, int, char const *data, int size)
+{
+    return handle(t)->storage && data && size > 0 ? handle(t)->storage->send(std::string(data, size)) : -1;
+}
 
-void tunnel_close(Bambu_Tunnel t) { if (t) handle(t)->tunnel.close(); }
+void tunnel_close(Bambu_Tunnel t)
+{
+    if (!t) return;
+    if (handle(t)->storage) handle(t)->storage->close();
+    handle(t)->tunnel.close();
+}
 
 void tunnel_destroy(Bambu_Tunnel t) { delete handle(t); }
 

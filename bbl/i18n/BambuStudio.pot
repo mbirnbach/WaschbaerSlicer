@@ -13507,6 +13507,9 @@ msgstr ""
 msgid "The player is not loaded, please click \"play\" button to retry."
 msgstr ""
 
+msgid "The printer's security key has changed, so its files were not opened."
+msgstr ""
+
 msgid "The printer's security key has changed, so the camera was not opened."
 msgstr ""
 

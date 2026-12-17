@@ -275,6 +275,15 @@ void MediaFilePanel::UpdateByObj(MachineObject* obj)
 
         bool support_internal_storage = obj->is_support_model_internal_storage;
         bool support_internal_timelapse = obj->is_support_internal_timelapse;
+#if WASCHBAER_OFFLINE
+        // Files come from the printer's FTPS server, whatever it reports for Bambu's own
+        // protocols. That server only shows the USB stick or SD card, not internal storage.
+        m_lan_mode               = true;
+        m_local_proto            = 1;
+        m_remote_proto           = 0;
+        m_model_download_support = true;
+        support_internal_storage = support_internal_timelapse = false;
+#endif
         if (m_support_internal_storage != support_internal_storage ||
             m_support_internal_timelapse != support_internal_timelapse) {
             m_support_internal_storage = support_internal_storage;
@@ -580,6 +589,10 @@ void MediaFilePanel::fetchUrl(boost::weak_ptr<PrinterFileSystem> wfs)
     NetworkAgent *agent = wxGetApp().getAgent();
     std::string  agent_version = agent ? agent->get_version() : "";
     if ((m_lan_mode || !m_remote_proto) && m_local_proto && !m_lan_ip.empty()) {
+#if WASCHBAER_OFFLINE
+        fs->SetUrl("bambu:///ftps/" + m_lan_ip + "?port=990&user=" + m_lan_user + "&passwd=" + m_lan_passwd + "&device=" + m_machine);
+        return;
+#endif
         std::string url = "bambu:///local/" + m_lan_ip + ".?port=6000&user=" + m_lan_user + "&passwd=" + m_lan_passwd;
         url += "&device=" + m_machine;
         url += "&net_ver=" + agent_version;

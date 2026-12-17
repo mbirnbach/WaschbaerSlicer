@@ -54,6 +54,8 @@ private:
 
 // base64(sha256(SubjectPublicKeyInfo)) of the other side's certificate, empty if there is none.
 std::string peer_key_pin(ssl_st *connection);
+// The same for a finished curl transfer with CURLOPT_CERTINFO; `handle` is a CURL *.
+std::string curl_peer_key_pin(void *handle);
 
 class MqttSession;
 

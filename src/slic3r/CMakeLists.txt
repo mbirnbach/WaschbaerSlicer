@@ -755,14 +755,20 @@ set(SLIC3R_GUI_SOURCES
     Utils/NetworkAgent.hpp
     Utils/WaschbaerLan/CameraTunnel.cpp
     Utils/WaschbaerLan/CameraTunnel.hpp
+    Utils/WaschbaerLan/FtpsClient.cpp
+    Utils/WaschbaerLan/FtpsClient.hpp
     Utils/WaschbaerLan/H264Rtp.cpp
     Utils/WaschbaerLan/H264Rtp.hpp
     Utils/WaschbaerLan/LanAgent.cpp
     Utils/WaschbaerLan/LanAgent.hpp
     Utils/WaschbaerLan/LanAgentExports.cpp
     Utils/WaschbaerLan/LanAgentExports.hpp
+    Utils/WaschbaerLan/ModelFile.cpp
+    Utils/WaschbaerLan/ModelFile.hpp
     Utils/WaschbaerLan/MqttCodec.cpp
     Utils/WaschbaerLan/MqttCodec.hpp
+    Utils/WaschbaerLan/PrinterStorage.cpp
+    Utils/WaschbaerLan/PrinterStorage.hpp
     Utils/WaschbaerLan/SsdpParser.cpp
     Utils/WaschbaerLan/SsdpParser.hpp
     Utils/MKS.hpp

@@ -816,8 +816,11 @@ int progress_cb(void *userp, curl_off_t, curl_off_t, curl_off_t ultotal, curl_of
     return 0;
 }
 
-std::string pin_from_certinfo(CURL *curl)
+} // namespace
+
+std::string curl_peer_key_pin(void *handle)
 {
+    CURL *curl = static_cast<CURL *>(handle);
     struct curl_certinfo *ci = nullptr;
     if (curl_easy_getinfo(curl, CURLINFO_CERTINFO, &ci) != CURLE_OK || !ci || ci->num_of_certs < 1)
         return {};
@@ -834,8 +837,6 @@ std::string pin_from_certinfo(CURL *curl)
     }
     return {};
 }
-
-} // namespace
 
 // "verify_job" (InputIpAddressDialog / SendJob check mode) only checks IP and
 // access code: log in over implicit FTPS and list the root, no file involved.
@@ -875,7 +876,7 @@ int LanAgent::verify_ftps(const BBL::PrintParams &params)
 
     const CURLcode res = curl_easy_perform(curl);
     if (res == CURLE_OK && known_pin.empty() && !params.dev_id.empty()) {
-        const std::string pin = pin_from_certinfo(curl);
+        const std::string pin = curl_peer_key_pin(curl);
         if (!pin.empty()) p->pins.check_and_remember(params.dev_id, "ftp", pin);
     }
     long ftp_code = 0;
@@ -945,7 +946,7 @@ int LanAgent::upload_ftps(const BBL::PrintParams &params, const std::string &rem
 
     const CURLcode res = curl_easy_perform(curl);
     if (res == CURLE_OK && known_pin.empty()) {
-        const std::string pin = pin_from_certinfo(curl);
+        const std::string pin = curl_peer_key_pin(curl);
         if (!pin.empty()) p->pins.check_and_remember(params.dev_id, "ftp", pin);
     }
     long ftp_code = 0;
@@ -1032,7 +1033,8 @@ int LanAgent::start_sdcard_print(const BBL::PrintParams &params, BBL::OnUpdateSt
 {
     std::string path = params.dst_file.empty() ? remote_file_name(params) : params.dst_file;
     while (!path.empty() && path.front() == '/') path.erase(path.begin());
-    if (path.rfind("sdcard/", 0) == 0) path = path.substr(7);
+    // The path comes from the file browser and is relative to the FTPS root, so a
+    // leading "sdcard/" is a real folder there.
     return send_project_file(params, print_file_url(params.dev_id, path), update_fn, cancel_fn);
 }
 
