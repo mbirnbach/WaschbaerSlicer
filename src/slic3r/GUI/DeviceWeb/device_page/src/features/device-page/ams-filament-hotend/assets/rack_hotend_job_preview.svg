@@ -42,7 +42,7 @@
 <feBlend mode="normal" in2="effect1_innerShadow_965_52413" result="effect2_innerShadow_965_52413"/>
 </filter>
 <radialGradient id="paint0_radial_965_52413" cx="0" cy="0" r="1" gradientTransform="matrix(4.6664 37.9996 -32.569 3.99988 62.8329 98.2368)" gradientUnits="userSpaceOnUse">
-<stop stop-color="#00AE42"/>
+<stop stop-color="#3F6F94"/>
 <stop offset="1" stop-color="white" stop-opacity="0"/>
 </radialGradient>
 <clipPath id="clip0_965_52413">

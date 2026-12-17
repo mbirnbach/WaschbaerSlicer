@@ -12,12 +12,12 @@
   --slot-gap: 16px;
   --color-card-bg: #f8f8f8;
   --color-card-border: #e0e0e0;
-  --color-card-border-active: #00ae42;
+  --color-card-border-active: #3f6f94;
   --color-card-border-unmatch: #ea1f30;
   --color-disabled-overlay: rgba(255, 255, 255, 0.7);
   --color-text-primary: #262e30;
   --color-text-secondary: #acacac;
-  --color-brand: #00ae42;
+  --color-brand: #3f6f94;
   --color-pill-bg: #eeeeee;
   /* Spool ring structural (non-filament) colors; themed via the dark override
      below. The filament color content itself is never themed. */

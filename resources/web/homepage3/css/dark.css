@@ -48,7 +48,7 @@ html,body
 /*----Left Menu Button----*/
 #LogoutBtn:hover
 {
-	background: #243E30;
+	background: #243746;
 	color: #efeff0;
 }
 
@@ -60,7 +60,7 @@ html,body
 .BtnItem:hover
 {
 	color: #efeff0;
-	background-color: #243E30;
+	background-color: #243746;
 }
 
 .BtnItem:hover .LeftIcon
@@ -71,7 +71,7 @@ html,body
 .BtnItemSelected
 {
 	color: #efeff0;
-	background-color: #243E30;
+	background-color: #243746;
 }
 
 .BtnItemSelected .LeftIcon
@@ -83,7 +83,7 @@ html,body
 .MenuItem:hover
 {
 	border-color: #4CAA50;
-	background-color: #243E30;
+	background-color: #243746;
 }
 
 #RecentClearAllBtn:hover

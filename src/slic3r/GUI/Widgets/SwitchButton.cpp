@@ -21,7 +21,7 @@ SwitchButton::SwitchButton(wxWindow* parent, wxWindowID id)
 	, m_off(this, "toggle_off", 16)
     , text_color(std::pair{0xfffffe, (int) StateColor::Checked}, std::pair{0x6B6B6B, (int) StateColor::Normal})
 	, track_color(0xD9D9D9)
-    , thumb_color(std::pair{0x00AE42, (int) StateColor::Checked}, std::pair{0xD9D9D9, (int) StateColor::Normal})
+    , thumb_color(std::pair{0x3F6F94, (int) StateColor::Checked}, std::pair{0xD9D9D9, (int) StateColor::Normal})
 {
 	SetBackgroundColour(StaticBox::GetParentBackgroundColor(parent));
 	Bind(wxEVT_TOGGLEBUTTON, [this](auto& e) { update(); e.Skip(); });
@@ -278,7 +278,7 @@ void SwitchBoard::doRender(wxDC &dc)
 
 	/*left*/
     if (switch_left) {
-        is_enable ? dc.SetBrush(wxBrush(wxColour(0, 174, 66))) : dc.SetBrush(disable_color);
+        is_enable ? dc.SetBrush(wxBrush(wxColour(63, 111, 148))) : dc.SetBrush(disable_color);
         dc.DrawRoundedRectangle(0, 0, GetSize().x / 2, GetSize().y, 8);
 	}
 
@@ -298,7 +298,7 @@ void SwitchBoard::doRender(wxDC &dc)
 
 	/*right*/
     if (switch_right) {
-        if (is_enable) {dc.SetBrush(wxBrush(wxColour(0, 174, 66)));
+        if (is_enable) {dc.SetBrush(wxBrush(wxColour(63, 111, 148)));
         } else {dc.SetBrush(disable_color);}
         dc.DrawRoundedRectangle(GetSize().x / 2, 0, GetSize().x / 2, GetSize().y, 8);
 	}
@@ -669,7 +669,7 @@ ExpandButtonHolder::ExpandButtonHolder(wxWindow* parent, wxWindowID id, const wx
 #ifdef __APPLE__
     SetBackgroundColour(wxColour("#2D2D30"));
 #else
-    SetBackgroundColour(wxColour("#3B4446"));
+    SetBackgroundColour(wxColour("#3B3E42"));
 #endif
     
     hsizer = new wxBoxSizer(wxHORIZONTAL);
@@ -721,7 +721,7 @@ void ExpandButtonHolder::ShowExpandButton(wxWindowID id, bool show)
          if (expandBtn != nullptr)
          {
              if (length <= 1) {
-                 expandBtn->SetBackgroundColour(wxColour("#3B4446"));
+                 expandBtn->SetBackgroundColour(wxColour("#3B3E42"));
              }
              else {
 
@@ -890,7 +890,7 @@ MultiSwitchButton::MultiSwitchButton(wxWindow *parent, wxWindowID id, const wxPo
     , sel(-1)
     , m_bg_color(StateColor(
         std::make_pair(0xE8E8E8, (int) StateColor::NotChecked),
-        std::make_pair(0x00AE42, (int) StateColor::Normal)))
+        std::make_pair(0x3F6F94, (int) StateColor::Normal)))
     , m_bg_color_grayed(StateColor(
         std::make_pair(0xE8E8E8, (int) StateColor::NotChecked),
         std::make_pair(0x6DC48D, (int) StateColor::Normal)))

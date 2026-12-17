@@ -7,9 +7,9 @@ static bool operator<(wxColour const &l, wxColour const &r) { return l.GetRGBA()
 
 // Light → dark color mapping
 static std::map<wxColour, wxColour> gDarkColors{
-    {ThemeColor::BrandGreen,  "#21A452"},/*green*/
-    {ThemeColor::BrandGreenPressed, "#1C8A46"},
-    {ThemeColor::BrandGreenHovered, "#37B865"},
+    {ThemeColor::BrandGreen,  "#4C7FA6"},/*brand blue*/
+    {ThemeColor::BrandGreenPressed, "#426F92"},
+    {ThemeColor::BrandGreenHovered, "#6393B8"},
     // {"#1F8EEA", "#2778D2"},/*blue*/ -- dead, only used by disabled Notebook.cpp:80 OnPaint
     {ThemeColor::Warning,     "#D15B00"},
     {ThemeColor::Danger,      "#BB2A3A"},/*red*/
@@ -27,7 +27,7 @@ static std::map<wxColour, wxColour> gDarkColors{
     {ThemeColor::White,       "#2D2D31"},
     {ThemeColor::Grey200,     "#36363C"},
     {ThemeColor::Grey250,     "#36363B"},
-    {"#3B4446", "#2D2D30"},
+    {"#3B3E42", "#2D2D30"},
     {ThemeColor::Grey400,     "#54545B"},
     {"#DBFDD5", "#3B3B40"},
     {"#000000", "#FFFFFE"},
@@ -43,12 +43,12 @@ static std::map<wxColour, wxColour> gDarkColors{
     {"#363636", "#B2B3B5"},
     {"#F0F0F1", "#404040"},
     {ThemeColor::Grey500,     "#53545A"},
-    {"#D7E8DE", "#1F2B27"},
+    {"#D9E4EE", "#1F2B27"},
     {"#2B3436", "#808080"},
     {"#ABABAB", "#ABABAB"},
     {"#D9D9D9", "#2D2D32"},
-    {"#EBF9F0", "#293F34"},
-    {"#DBFDE7", "#1F3529"},
+    {"#EBF2F8", "#293845"},
+    {"#E1ECF5", "#1F2C38"},
     {"#ADADAD", "#D2D2D2"}
     //{"#F0F0F0", "#4C4C54"},
 };

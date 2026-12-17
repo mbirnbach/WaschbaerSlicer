@@ -58,8 +58,8 @@ body {
 }
 
 .ef-btn-add:hover {
-    border-color: #00AE42;
-    color: #00AE42;
+    border-color: #3F6F94;
+    color: #3F6F94;
 }
 
 /* List container — matches #CFilament_List style */
@@ -149,8 +149,8 @@ body {
 }
 
 .ef-btn-action:hover {
-    border-color: #00AE42;
-    color: #00AE42;
+    border-color: #3F6F94;
+    color: #3F6F94;
 }
 
 .ef-btn-action.remove:hover {
@@ -177,7 +177,7 @@ body {
     padding: 0 16px;
     height: 32px;
     border-radius: 16px;
-    background: #00AE42;
+    background: #3F6F94;
     color: #fff;
     font-size: 13px;
     font-weight: 500;
@@ -185,7 +185,7 @@ body {
     cursor: pointer;
 }
 
-.ef-btn-primary:hover { background: #3DCB73; }
+.ef-btn-primary:hover { background: #5A8BB0; }
 
 .ef-btn-secondary {
     padding: 0 16px;

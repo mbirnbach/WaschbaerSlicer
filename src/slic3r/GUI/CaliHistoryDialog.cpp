@@ -126,11 +126,11 @@ HistoryWindow::HistoryWindow(wxWindow* parent, const std::vector<PACalibResult>&
     m_scroll_window->SetSizer(scroll_sizer);
 
     Button *   mew_btn = new Button(m_scroll_window, _L("New"));
-    StateColor btn_bg_green(std::pair<wxColour, int>(wxColour(27, 136, 68), StateColor::Pressed), std::pair<wxColour, int>(wxColour(61, 203, 115), StateColor::Hovered),
-                            std::pair<wxColour, int>(wxColour(0, 174, 66), StateColor::Normal));
+    StateColor btn_bg_green(std::pair<wxColour, int>(wxColour(51, 91, 122), StateColor::Pressed), std::pair<wxColour, int>(wxColour(90, 139, 176), StateColor::Hovered),
+                            std::pair<wxColour, int>(wxColour(63, 111, 148), StateColor::Normal));
     mew_btn->SetBackgroundColour(*wxWHITE);
     mew_btn->SetBackgroundColor(btn_bg_green);
-    mew_btn->SetBorderColor(wxColour(0, 174, 66));
+    mew_btn->SetBorderColor(wxColour(63, 111, 148));
     mew_btn->SetTextColor(wxColour("#FFFFFE"));
     mew_btn->SetMinSize(wxSize(FromDIP(100), FromDIP(24)));
     mew_btn->SetMaxSize(wxSize(FromDIP(100), FromDIP(24)));
@@ -147,7 +147,7 @@ HistoryWindow::HistoryWindow(wxWindow* parent, const std::vector<PACalibResult>&
     scroll_sizer->AddSpacer(FromDIP(10));
 
     m_extruder_switch_btn = new SwitchButton(m_scroll_window);
-    m_extruder_switch_btn->SetBackgroundColour(wxColour(0, 174, 66));
+    m_extruder_switch_btn->SetBackgroundColour(wxColour(63, 111, 148));
     m_extruder_switch_btn->SetMinSize(wxSize(FromDIP(200), FromDIP(24)));
     m_extruder_switch_btn->SetMaxSize(wxSize(FromDIP(200), FromDIP(24)));
     std::string chd_pt = wxGetApp().preset_bundle->printers.get_edited_preset().get_printer_type(wxGetApp().preset_bundle);
@@ -428,7 +428,7 @@ void HistoryWindow::build_nozzle_tab_panel()
 
 void HistoryWindow::update_nozzle_tab_styles()
 {
-    StateColor btn_bg_selected(std::pair<wxColour, int>(wxColour("#DBFDE7"), StateColor::Normal));
+    StateColor btn_bg_selected(std::pair<wxColour, int>(wxColour("#E1ECF5"), StateColor::Normal));
     StateColor btn_bg_normal(std::pair<wxColour, int>(wxColour("#FFFFFF"), StateColor::Normal));
 
     for (int i = 0; i < (int)m_nozzle_tab_btns.size(); i++) {
@@ -437,7 +437,7 @@ void HistoryWindow::update_nozzle_tab_styles()
                         (i >= 1 && m_selected_nozzle_pos.has_value() && m_selected_nozzle_pos.value() == (0x10 | (i - 1)));
         if (selected) {
             btn->SetBackgroundColor(btn_bg_selected);
-            btn->SetBorderColor(wxColour("#00AE42"));
+            btn->SetBorderColor(wxColour("#3F6F94"));
             btn->SetTextColor(wxColour("#262E30"));
         } else {
             btn->SetBackgroundColor(btn_bg_normal);
@@ -571,12 +571,12 @@ void HistoryWindow::sync_history_data() {
             });
 
         auto edit_button = new Button(m_history_data_panel, _L("Edit"));
-        StateColor btn_bg_green(std::pair<wxColour, int>(wxColour(27, 136, 68), StateColor::Pressed),
-            std::pair<wxColour, int>(wxColour(61, 203, 115), StateColor::Hovered),
-            std::pair<wxColour, int>(wxColour(0, 174, 66), StateColor::Normal));
+        StateColor btn_bg_green(std::pair<wxColour, int>(wxColour(51, 91, 122), StateColor::Pressed),
+            std::pair<wxColour, int>(wxColour(90, 139, 176), StateColor::Hovered),
+            std::pair<wxColour, int>(wxColour(63, 111, 148), StateColor::Normal));
         edit_button->SetBackgroundColour(*wxWHITE);
         edit_button->SetBackgroundColor(btn_bg_green);
-        edit_button->SetBorderColor(wxColour(0, 174, 66));
+        edit_button->SetBorderColor(wxColour(63, 111, 148));
         edit_button->SetTextColor(wxColour("#FFFFFE"));
         edit_button->SetMinSize(wxSize(-1, FromDIP(24)));
         edit_button->SetCornerRadius(FromDIP(12));
@@ -782,12 +782,12 @@ EditCalibrationHistoryDialog::EditCalibrationHistoryDialog(wxWindow             
 
     auto btn_sizer = new wxBoxSizer(wxHORIZONTAL);
     Button* save_btn = new Button(top_panel, _L("Save"));
-    StateColor btn_bg_green(std::pair<wxColour, int>(wxColour(27, 136, 68), StateColor::Pressed),
-        std::pair<wxColour, int>(wxColour(61, 203, 115), StateColor::Hovered),
-        std::pair<wxColour, int>(wxColour(0, 174, 66), StateColor::Normal));
+    StateColor btn_bg_green(std::pair<wxColour, int>(wxColour(51, 91, 122), StateColor::Pressed),
+        std::pair<wxColour, int>(wxColour(90, 139, 176), StateColor::Hovered),
+        std::pair<wxColour, int>(wxColour(63, 111, 148), StateColor::Normal));
     save_btn->SetBackgroundColour(*wxWHITE);
     save_btn->SetBackgroundColor(btn_bg_green);
-    save_btn->SetBorderColor(wxColour(0, 174, 66));
+    save_btn->SetBorderColor(wxColour(63, 111, 148));
     save_btn->SetTextColor(wxColour("#FFFFFE"));
     save_btn->SetMinSize(wxSize(-1, FromDIP(24)));
     save_btn->SetCornerRadius(FromDIP(12));
@@ -1098,11 +1098,11 @@ NewCalibrationHistoryDialog::NewCalibrationHistoryDialog(wxWindow *parent, const
 
     auto       btn_sizer = new wxBoxSizer(wxHORIZONTAL);
     Button *   ok_btn  = new Button(top_panel, _L("Ok"));
-    StateColor btn_bg_green(std::pair<wxColour, int>(wxColour(27, 136, 68), StateColor::Pressed), std::pair<wxColour, int>(wxColour(61, 203, 115), StateColor::Hovered),
-                            std::pair<wxColour, int>(wxColour(0, 174, 66), StateColor::Normal));
+    StateColor btn_bg_green(std::pair<wxColour, int>(wxColour(51, 91, 122), StateColor::Pressed), std::pair<wxColour, int>(wxColour(90, 139, 176), StateColor::Hovered),
+                            std::pair<wxColour, int>(wxColour(63, 111, 148), StateColor::Normal));
     ok_btn->SetBackgroundColour(*wxWHITE);
     ok_btn->SetBackgroundColor(btn_bg_green);
-    ok_btn->SetBorderColor(wxColour(0, 174, 66));
+    ok_btn->SetBorderColor(wxColour(63, 111, 148));
     ok_btn->SetTextColor(wxColour("#FFFFFE"));
     ok_btn->SetMinSize(wxSize(-1, FromDIP(24)));
     ok_btn->SetCornerRadius(FromDIP(12));

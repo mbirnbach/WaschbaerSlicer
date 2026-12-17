@@ -10,14 +10,14 @@
   --queue-text-disabled: rgba(255, 255, 255, 0.25);
   --queue-row-hover: rgba(255, 255, 255, 0.06);
   --queue-filter-border: rgba(255, 255, 255, 0.24);
-  --queue-brand: #00ae42;
+  --queue-brand: #3f6f94;
   --queue-brand-hover: #34c400;
   --queue-printing: #1f8eea;
   --queue-failed: #e14747;
   --queue-title-color: #ffffff;
   --queue-profile-text: rgba(255, 255, 255, 0.5);
   --queue-badge-bg: rgba(255, 255, 255, 0.24);
-  --queue-row-dragging: rgba(0, 174, 66, 0.16);
+  --queue-row-dragging: rgba(63, 111, 148, 0.16);
   --queue-action-hover: rgba(255, 255, 255, 0.1);
   --queue-action-active: rgba(255, 255, 255, 0.16);
   --queue-tip-bg: #3f3f3f;

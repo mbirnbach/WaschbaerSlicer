@@ -143,7 +143,7 @@ body
 .swiper
 {
     --swiper-theme-color: #ff6600;/* 设置Swiper风格 */
-    --swiper-navigation-color: #00AE42;/* 单独设置按钮颜色 */
+    --swiper-navigation-color: #3F6F94;/* 单独设置按钮颜色 */
     --swiper-navigation-size: 30px;/* 设置按钮大小 */
 }
 
@@ -184,12 +184,12 @@ body
 
 .ProcessBarSelected
 {
-	border-left-color:#00AE42;
+	border-left-color:#3F6F94;
 }
 
 .ProcessBarSelected span
 {
-	color:#00AE42;
+	color:#3F6F94;
 }
 
 #Info_ProcessBar.ProcessBarSelected img
@@ -243,7 +243,7 @@ body
 
 .NameCanClick
 {
-	color: #00AE42;
+	color: #3F6F94;
 	text-decoration: underline;
 	cursor: pointer;
 }

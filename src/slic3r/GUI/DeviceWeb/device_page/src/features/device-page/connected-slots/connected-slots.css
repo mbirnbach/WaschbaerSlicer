@@ -119,7 +119,7 @@
 
 /* The rack position this dialog was opened for. */
 .cs-hotend-slot-schematic__chip--current {
-  background: var(--ams-brand, #00ae42);
+  background: var(--ams-brand, #3f6f94);
 }
 
 .cs-connected-source-schematic {
@@ -297,13 +297,13 @@
 
 .cs-ams-climate-status--interactive:hover,
 .cs-ams-climate-status--interactive:focus-visible {
-  border-color: var(--ams-brand, #00ae42);
-  color: var(--ams-brand, #00ae42);
+  border-color: var(--ams-brand, #3f6f94);
+  color: var(--ams-brand, #3f6f94);
 }
 
 .cs-ams-climate-status--interactive:focus-visible {
-  outline: 2px solid rgba(0, 174, 66, 0.35);
-  outline: 2px solid color-mix(in srgb, var(--ams-brand, #00ae42) 35%, transparent);
+  outline: 2px solid rgba(63, 111, 148, 0.35);
+  outline: 2px solid color-mix(in srgb, var(--ams-brand, #3f6f94) 35%, transparent);
   outline-offset: 1px;
 }
 
@@ -372,7 +372,7 @@
 }
 
 .cs-ams-tray-card--has-menu:hover {
-  box-shadow: 0 0 0 1px var(--ams-brand, #00ae42);
+  box-shadow: 0 0 0 1px var(--ams-brand, #3f6f94);
 }
 
 .cs-ams-tray-card .spool {
