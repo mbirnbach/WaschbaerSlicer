@@ -671,6 +671,19 @@ std::string LanAgent::remote_file_name(const BBL::PrintParams &params)
     return name;
 }
 
+// X1/P1/A1 profiles set ftp_folder "sdcard/", but their FTPS root already is
+// the SD card: uploading to "sdcard/<name>" created an extra folder and gave
+// file:///sdcard/sdcard/<name>. Upload to the root and let the URL add sdcard/.
+std::string LanAgent::ftp_upload_path(const BBL::PrintParams &params)
+{
+    std::string folder = params.ftp_folder;
+    while (!folder.empty() && folder.front() == '/') folder.erase(folder.begin());
+    if (folder == "sdcard" || folder == "sdcard/") folder.clear();
+    else if (folder.rfind("sdcard/", 0) == 0) folder = folder.substr(7);
+    if (!folder.empty() && folder.back() != '/') folder += '/';
+    return folder + remote_file_name(params);
+}
+
 std::string LanAgent::print_file_url(const std::string &dev_id, const std::string &path)
 {
     // Serial prefixes of the models that still use the SD-card URL scheme
@@ -941,7 +954,7 @@ int LanAgent::send_project_file(const BBL::PrintParams &params, const std::strin
 int LanAgent::start_local_print(const BBL::PrintParams &params, BBL::OnUpdateStatusFn update_fn, BBL::WasCancelledFn cancel_fn)
 {
     if (update_fn) update_fn(BBL::PrintingStageCreate, 0, "");
-    const std::string remote = params.ftp_folder + remote_file_name(params);
+    const std::string remote = ftp_upload_path(params);
     if (update_fn) update_fn(BBL::PrintingStageUpload, 0, "0%");
     int ret = upload_ftps(params, remote, update_fn, cancel_fn);
     if (ret == BAMBU_NETWORK_ERR_CANCELED) return ret;
@@ -956,7 +969,7 @@ int LanAgent::start_send_gcode_to_sdcard(const BBL::PrintParams &params, BBL::On
 {
     if (params.project_name == "verify_job")
         return verify_ftps(params);
-    const std::string remote = params.ftp_folder + remote_file_name(params);
+    const std::string remote = ftp_upload_path(params);
     int ret = upload_ftps(params, remote, update_fn, cancel_fn);
     if (ret == BAMBU_NETWORK_ERR_CANCELED) return ret;
     if (ret != 0) return BAMBU_NETWORK_ERR_PRINT_SG_UPLOAD_FTP_FAILED;
