@@ -753,6 +753,10 @@ set(SLIC3R_GUI_SOURCES
     Utils/PrintHost.cpp
     Utils/NetworkAgent.cpp
     Utils/NetworkAgent.hpp
+    Utils/WaschbaerLan/CameraTunnel.cpp
+    Utils/WaschbaerLan/CameraTunnel.hpp
+    Utils/WaschbaerLan/H264Rtp.cpp
+    Utils/WaschbaerLan/H264Rtp.hpp
     Utils/WaschbaerLan/LanAgent.cpp
     Utils/WaschbaerLan/LanAgent.hpp
     Utils/WaschbaerLan/LanAgentExports.cpp
@@ -828,6 +832,8 @@ if (APPLE)
             GUI/TextureImportPopupDismiss.mm
             GUI/MacIME.mm
             GUI/MacIME.hpp
+            GUI/WaschbaerPlayer.h
+            GUI/WaschbaerPlayer.mm
             GUI/wxMediaCtrl2.mm
             GUI/wxMediaCtrl2.h
             GUI/wxMediaCtrl3.h

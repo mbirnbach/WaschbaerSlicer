@@ -11,6 +11,9 @@
 #import <Foundation/Foundation.h>
 #import <QuartzCore/QuartzCore.h>
 #import "BambuPlayer/BambuPlayer.h"
+#if WASCHBAER_OFFLINE
+#import "WaschbaerPlayer.h"
+#endif
 #import "../Utils/NetworkAgent.hpp"
 
 #include <stdlib.h>
@@ -299,6 +302,10 @@ wxMediaCtrl2::~wxMediaCtrl2()
 
 void wxMediaCtrl2::create_player()
 {
+#if WASCHBAER_OFFLINE
+    // Waschbaer: our own player, with the same methods as Bambu's closed one.
+    Class cls = [WaschbaerPlayer class];
+#else
 	auto module = Slic3r::NetworkAgent::get_bambu_source_entry();
 	if (!module) {
 		//not ready yet
@@ -310,6 +317,7 @@ void wxMediaCtrl2::create_player()
         m_error = -2;
         return;
     }
+#endif
     NSView * imageView = (NSView *) GetHandle();
     AVSampleBufferDisplayLayer *videoLayer = (AVSampleBufferDisplayLayer *)m_video_layer;
     if (!videoLayer) {

@@ -13507,6 +13507,12 @@ msgstr ""
 msgid "The player is not loaded, please click \"play\" button to retry."
 msgstr ""
 
+msgid "The printer's security key has changed, so the camera was not opened."
+msgstr ""
+
+msgid "The camera of this printer is not supported yet."
+msgstr ""
+
 msgid "Plugin library failed to load. Click here to view the solution."
 msgstr ""
 

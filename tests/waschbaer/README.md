@@ -31,3 +31,29 @@ WASCHBAER_ITEST=mismatch /tmp/test_lan_agent /tmp/waschbaer_itest/cfg
 ```
 
 These don't prove compatibility with real printers. See `doc/waschbaer/LAN_MODE.md` for the hardware checklist.
+
+## Camera tests
+
+`test_camera.cpp` covers the open camera tunnel (`CameraTunnel`, `H264Rtp`): H.264 depacketizing, picture size, URL parsing and the key check. It needs no network.
+
+```sh
+g++ -std=c++17 -DBOOST_LOG_DYN_LINK -Isrc -I/tmp/wb-inc tests/waschbaer/test_camera.cpp \
+    src/slic3r/Utils/WaschbaerLan/{MqttCodec,SsdpParser,LanAgent,H264Rtp,CameraTunnel}.cpp -o /tmp/test_camera \
+    -lboost_log -lboost_filesystem -lboost_thread -lpthread -lssl -lcrypto -lcurl
+/tmp/test_camera
+```
+
+To read a real printer's stream for a few seconds, pass a folder for the remembered keys and `-`, then type the URL, so that the access code stays out of the shell history:
+
+```sh
+/tmp/test_camera /tmp/wb-cfg -
+bambu:///rtsps___bblp:<access code>@<ip>/streaming/live/1?proto=rtsps&device=<serial>
+```
+
+`fake_p1_camera.py` stands in for a P1/A1 printer, which sends JPEG pictures on port 6000 instead of RTSP. The trailing `play_start_ms` marks the URL as a camera URL, as in the app:
+
+```sh
+openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/k.pem -out /tmp/c.pem -days 2 -subj /CN=SN9
+tests/waschbaer/fake_p1_camera.py 16000 /tmp/c.pem /tmp/k.pem some_picture.jpg &
+echo 'bambu:///local/127.0.0.1.?port=16000&user=bblp&passwd=12345678&device=SN9&play_start_ms=1' | /tmp/test_camera /tmp/wb-cfg -
+```

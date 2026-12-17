@@ -44,7 +44,12 @@ constexpr unsigned short FTPS_PORT      = 990;
 constexpr unsigned short SSDP_PORT      = 2021;
 constexpr unsigned short SSDP_MCAST_PORT = 1990;
 constexpr uint16_t       KEEPALIVE_S    = 60;
-constexpr int            CONNECT_TIMEOUT_S = 10;
+constexpr int            CONNECT_TIMEOUT_S = 10; // TLS handshake and login
+constexpr int            TCP_TIMEOUT_S     = 5;  // per attempt; a printer on the local network answers within milliseconds
+constexpr int            TCP_RETRIES       = 3;
+constexpr int            TCP_RETRY_WAIT_S  = 2;
+// Long enough for all attempts above.
+constexpr int            CONNECT_TOTAL_S   = (TCP_RETRIES + 1) * TCP_TIMEOUT_S + TCP_RETRIES * TCP_RETRY_WAIT_S + CONNECT_TIMEOUT_S;
 constexpr int            PING_INTERVAL_S   = 30;
 constexpr int            IDLE_TIMEOUT_S    = 90;
 // Printers accept "file:///sdcard/<name>" for files on the storage that we just uploaded via FTPS.
@@ -95,9 +100,27 @@ json parse_json_or_null(const std::string &s)
 
 } // namespace
 
+std::string peer_key_pin(ssl_st *connection)
+{
+#if OPENSSL_VERSION_NUMBER >= 0x30000000L
+    X509 *cert = SSL_get1_peer_certificate(connection);
+#else
+    X509 *cert = SSL_get_peer_certificate(connection);
+#endif
+    const std::string pin = spki_pin(cert);
+    if (cert) X509_free(cert);
+    return pin;
+}
+
 // ---------------------------------------------------------------------------
 // PinStore
 // ---------------------------------------------------------------------------
+
+PinStore &PinStore::shared()
+{
+    static PinStore store;
+    return store;
+}
 
 void PinStore::set_file(const std::string &path)
 {
@@ -154,6 +177,25 @@ PinStore::Result PinStore::check_and_remember(const std::string &dev_id, const s
     return known == pin ? Result::Match : Result::Mismatch;
 }
 
+bool PinStore::trusts(const std::string &dev_id, const std::string &service, const std::string &pin)
+{
+    if (dev_id.empty() || pin.empty()) return false;
+    std::lock_guard<std::mutex> l(m_mutex);
+    load_locked();
+    bool known = false;
+    auto d = m_pins.find(dev_id);
+    if (d != m_pins.end()) {
+        for (auto &[svc, p] : d->second) {
+            if (p == pin) return true;
+            if (!p.empty()) known = true;
+        }
+    }
+    if (known) return false;
+    m_pins[dev_id][service] = pin;
+    save_locked();
+    return true;
+}
+
 std::string PinStore::get(const std::string &dev_id, const std::string &service)
 {
     std::lock_guard<std::mutex> l(m_mutex);
@@ -199,35 +241,48 @@ public:
         boost::system::error_code ec;
         auto addr = asio::ip::make_address(m_ip, ec);
         if (ec) { fail("invalid_ip"); return; }
-        arm_timeout(CONNECT_TIMEOUT_S, "timeout");
-        m_stream.lowest_layer().async_connect(tcp::endpoint(addr, MQTT_PORT), [this, self](const boost::system::error_code &ec) {
+        // No answer at all: give up this attempt, the connect handler below decides about the next one.
+        m_tcp_timed_out = false;
+        m_timer.expires_after(std::chrono::seconds(TCP_TIMEOUT_S));
+        m_timer.async_wait([this, self](const boost::system::error_code &wec) {
+            if (wec || m_closed || m_tcp_done) return;
+            m_tcp_timed_out = true;
+            boost::system::error_code ignored;
+            m_stream.lowest_layer().close(ignored);
+        });
+        m_stream.lowest_layer().async_connect(tcp::endpoint(addr, MQTT_PORT), [this, self](boost::system::error_code ec) {
             if (m_closed) return;
+            if (m_tcp_timed_out) ec = asio::error::timed_out; // the timer closed the socket, whatever connect says
             if (ec) {
+                m_timer.cancel();
                 BOOST_LOG_TRIVIAL(warning) << "Waschbaer LAN: TCP connect to port " << MQTT_PORT << " failed: " << ec.value() << " " << ec.message();
-#ifdef __APPLE__
-                // macOS "Local Network" privacy blocks show up as EHOSTUNREACH with nothing sent.
-                // On the first start after an update macOS refreshes its record of the app and
-                // drops the first connection, then allows the next one: retry a few times.
-                if (ec == asio::error::host_unreachable && m_unreachable_retries < 3) {
-                    ++m_unreachable_retries;
+                // Worth another try: a printer can miss the first packets, and on the first
+                // start after an update macOS refreshes its record of the app and blocks the
+                // first connection ("Local Network" privacy, host_unreachable).
+                const bool retry = ec == asio::error::host_unreachable || ec == asio::error::timed_out || ec == asio::error::connection_refused;
+                if (retry && m_tcp_retries < TCP_RETRIES) {
+                    ++m_tcp_retries;
                     boost::system::error_code ignored;
                     m_stream.lowest_layer().close(ignored);
-                    m_ping_timer.expires_after(std::chrono::seconds(2));
+                    m_ping_timer.expires_after(std::chrono::seconds(TCP_RETRY_WAIT_S));
                     m_ping_timer.async_wait([this, self](const boost::system::error_code &wec) {
                         if (wec || m_closed) return;
-                        BOOST_LOG_TRIVIAL(info) << "Waschbaer LAN: retrying connect (" << m_unreachable_retries << "/3)";
+                        BOOST_LOG_TRIVIAL(info) << "Waschbaer LAN: retrying connect (" << m_tcp_retries << "/" << TCP_RETRIES << ")";
                         start();
                     });
                     return;
                 }
+#ifdef __APPLE__
                 if (ec == asio::error::host_unreachable) {
                     fail("tcp_connect: " + ec.message() + ". Check System Settings > Privacy & Security > Local Network");
                     return;
                 }
 #endif
-                fail("tcp_connect: " + ec.message());
+                fail(ec == asio::error::timed_out ? std::string("timeout") : "tcp_connect: " + ec.message());
                 return;
             }
+            m_tcp_done = true;
+            arm_timeout(CONNECT_TIMEOUT_S, "timeout");
             m_stream.async_handshake(ssl::stream_base::client, [this, self](const boost::system::error_code &ec) {
                 if (m_closed) return;
                 if (ec) {
@@ -263,13 +318,7 @@ public:
 private:
     bool check_pin()
     {
-#if OPENSSL_VERSION_NUMBER >= 0x30000000L
-        X509 *cert = SSL_get1_peer_certificate(m_stream.native_handle());
-#else
-        X509 *cert = SSL_get_peer_certificate(m_stream.native_handle());
-#endif
-        const std::string pin = spki_pin(cert);
-        if (cert) X509_free(cert);
+        const std::string pin = peer_key_pin(m_stream.native_handle());
         if (pin.empty()) return false;
         return m_pin_fn(pin);
     }
@@ -387,7 +436,9 @@ private:
     ssl::stream<tcp::socket>         m_stream;
     asio::steady_timer               m_timer;
     asio::steady_timer               m_ping_timer;
-    int                              m_unreachable_retries = 0;
+    int                              m_tcp_retries   = 0;
+    bool                             m_tcp_timed_out = false;
+    bool                             m_tcp_done      = false;
     std::string                      m_dev_id, m_ip, m_user, m_pass;
     PinFn                            m_pin_fn;
     StateFn                          m_state_fn;
@@ -409,7 +460,7 @@ struct LanAgent::Impl {
     ssl::context                                            ssl_ctx{ssl::context::tls_client};
     std::thread                                             thread;
 
-    PinStore pins;
+    PinStore &pins = PinStore::shared();
 
     std::mutex                  cb_mutex;
     BBL::OnMsgArrivedFn         on_ssdp;
@@ -900,7 +951,7 @@ int LanAgent::upload_ftps(const BBL::PrintParams &params, const std::string &rem
 int LanAgent::send_project_file(const BBL::PrintParams &params, const std::string &url, BBL::OnUpdateStatusFn update_fn, BBL::WasCancelledFn cancel_fn)
 {
     if (update_fn) update_fn(BBL::PrintingStageSending, 0, "");
-    if (!ensure_connected(params, 15)) {
+    if (!ensure_connected(params, CONNECT_TOTAL_S)) {
         BOOST_LOG_TRIVIAL(error) << "Waschbaer LAN: not connected to printer, can't send print command";
         return BAMBU_NETWORK_ERR_PRINT_LP_PUBLISH_MSG_FAILED;
     }
